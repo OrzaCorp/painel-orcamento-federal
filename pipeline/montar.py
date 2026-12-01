@@ -3,7 +3,7 @@ Entradas em raw/: y/YAAAA.json (LOA do SIOP), y/EAAAA.json (emendas do Portal da
 parlamentares.json (leg. 57 + atuais), parl56.json (senado 56/57), dep56.json (câmara 56),
 br_s2.json (mapa), pop_ibge.json (população por UF), coleta_portal.json (data da última coleta).
 """
-import json, re, unicodedata, collections, os, base64, datetime
+import json, re, shutil, unicodedata, collections, os, base64, datetime
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 R = os.path.join(RAIZ, 'raw') + '/'
@@ -197,4 +197,6 @@ logo = base64.b64encode(open(os.path.join(RAIZ, 'web', 'logo.png'), 'rb').read()
 html = open(os.path.join(RAIZ, 'web', 'index.html'), encoding='utf-8').read().replace('__LOGO__', logo)
 open(SITE + 'index.html', 'w', encoding='utf-8').write(html)
 open(SITE + '.nojekyll', 'w').write('')
+for f in ('manifest.webmanifest', 'sw.js', 'icone-192.png', 'icone-512.png', 'icone-192-mask.png', 'icone-512-mask.png'):
+    shutil.copy(os.path.join(RAIZ, 'web', f), SITE + f)
 print('site montado em', SITE, datetime.datetime.now(datetime.timezone.utc).isoformat())
