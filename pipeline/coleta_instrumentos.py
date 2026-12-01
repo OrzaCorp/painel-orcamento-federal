@@ -16,7 +16,7 @@ from comum import baixar, baixar_json, gravar, ler
 
 TE = 'https://api.transferegov.gestao.gov.br/transferenciasespeciais/'
 PORTAL_ZIP = 'https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO'
-PAG = 5000
+PAG = 1000  # a API do Transferegov devolve no máximo 1000 registros por consulta
 
 
 def pagina(recurso, campos, ordem):
@@ -64,29 +64,45 @@ def norm(s):
     return unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower()
 
 
+def pick(hn, *pads):
+    for pad in pads:
+        for i, h in enumerate(hn):
+            if re.search(pad, h):
+                return i
+    return None
+
+
 def convenios():
+    """Convênios e parcerias (MROSC) por emenda, do pacote de emendas do Portal da Transparência.
+    Cada instrumento vira [tipo, número, convenente, objeto, valor, data de publicação]."""
     b, _ = baixar(PORTAL_ZIP, timeout=600)
     z = zipfile.ZipFile(io.BytesIO(b))
     print('Portal, arquivos no pacote de emendas:', z.namelist())
-    nome = next((n for n in z.namelist() if 'conv' in norm(n)), None)
-    if not nome:
-        raise RuntimeError('pacote sem arquivo de convênios')
-    texto = z.read(nome).decode('latin-1')
-    rd = csv.reader(io.StringIO(texto), delimiter=';')
-    H = next(rd)
-    print('Portal, colunas de convênios:', H)
-    hn = [norm(h) for h in H]
-    ic = next(i for i, h in enumerate(hn) if 'codigo' in h and 'emenda' in h)
-    keep = [i for i, h in enumerate(hn) if i != ic and not re.search(r'nome do autor|codigo do autor|numero da emenda|ano da emenda|tipo de emenda', h)]
-    conv = {}
-    n = 0
-    for r in rd:
-        if len(r) <= ic or not r[ic].strip():
+    conv, n = {}, 0
+    for nome in z.namelist():
+        nn = norm(nome)
+        if 'planodetrabalho' in nn or not ('convenio' in nn or 'parceria' in nn):
             continue
-        n += 1
-        conv.setdefault(r[ic].strip(), []).append([r[i].strip() for i in keep])
-    print(f'Portal: {n} convênios ligados a {len(conv)} emendas')
-    return conv, [H[i] for i in keep]
+        tipo = 'Convênio' if 'convenio' in nn else 'Parceria (MROSC)'
+        rd = csv.reader(io.StringIO(z.read(nome).decode('latin-1')), delimiter=';')
+        H = next(rd)
+        print(f'Portal, colunas de {nome}:', H)
+        hn = [norm(h) for h in H]
+        ic = pick(hn, r'codigo.*emenda')
+        cols = [pick(hn, r'numero.*(convenio|parceria|instrumento)', r'^numero'),
+                pick(hn, r'convenente', r'(organizacao|entidade|osc|parceir|favorecid|beneficiari)'),
+                pick(hn, r'objeto'), pick(hn, r'valor'), pick(hn, r'data')]
+        for r in rd:
+            if ic is None or len(r) <= ic or not r[ic].strip():
+                continue
+            n += 1
+            item = [tipo] + [(r[i].strip() if i is not None and i < len(r) else '') for i in cols]
+            item[3] = item[3][:200]
+            conv.setdefault(r[ic].strip(), []).append(item)
+    if not conv:
+        raise RuntimeError('pacote sem convênios nem parcerias')
+    print(f'Portal: {n} convênios e parcerias ligados a {len(conv)} emendas')
+    return conv, ['Tipo', 'Número', 'Convenente', 'Objeto', 'Valor', 'Data de publicação']
 
 
 def main():

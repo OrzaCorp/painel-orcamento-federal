@@ -141,15 +141,30 @@ codigos = {x[5] for x in ALR}
 inst = {'data': INS.get('data'), 'cols_conv': INS.get('cols_conv', []),
         'te': {c: v for c, v in INS.get('te', {}).items() if c in codigos},
         'conv': {c: v for c, v in INS.get('conv', {}).items() if c in codigos}}
-s = json.dumps(inst, ensure_ascii=False, separators=(',', ':'))
-open(OUT + 'instrumentos.json', 'w', encoding='utf-8').write(s)
-print('instrumentos KB', len(s) // 1024, 'TE', len(inst['te']), 'convênios', len(inst['conv']))
+os.makedirs(OUT + 'instrumentos', exist_ok=True)
+tam = 0
+for ano in ANOS:  # um arquivo por exercício da emenda (os 4 primeiros dígitos do código)
+    parte = {'data': inst['data'], 'cols_conv': inst['cols_conv'],
+             'te': {c: v for c, v in inst['te'].items() if c[:4] == str(ano)},
+             'conv': {c: v for c, v in inst['conv'].items() if c[:4] == str(ano)}}
+    s = json.dumps(parte, ensure_ascii=False, separators=(',', ':'))
+    tam += len(s)
+    open(OUT + f'instrumentos/{ano}.json', 'w', encoding='utf-8').write(s)
+print('instrumentos KB', tam // 1024, 'TE', len(inst['te']), 'convênios/parcerias', len(inst['conv']))
 
 def situacao(cod):
-    # assinatura do instrumento: muda quando a situação, o plano ou os empenhos mudam
-    partes = [f"{p[0]}:{p[2]}:{len(p[7])}:{round(sum(e[4] for e in p[7]))}" for p in inst['te'].get(cod, [])]
-    partes += ['|'.join(c[:1] + c[-3:]) for c in inst['conv'].get(cod, [])]
-    return ';'.join(partes)
+    # resumo curto do instrumento: muda quando a situação, o plano, os empenhos ou os convênios mudam
+    partes = [f"Plano {p[0]}: {p[2]}, {len(p[7])} empenho(s)" for p in inst['te'].get(cod, [])]
+    cv = inst['conv'].get(cod, [])
+    if cv:
+        partes.append(f"{len(cv)} convênio(s)/parceria(s), R$ {sum(_num(c[4]) for c in cv):,.0f}".replace(',', '.'))
+    return '; '.join(partes)
+
+def _num(x):
+    try:
+        return float(str(x).replace('.', '').replace(',', '.'))
+    except ValueError:
+        return 0.0
 
 # ---------- índice para os alertas por autor ----------
 akey, alist, em_al = {}, [], []
