@@ -68,6 +68,12 @@ def coletar(ano):
     di = [(ix[d + '_codigo'], ix[d + '_descricao']) for d in DIMS]
     vi = [ix[v] for v in VALS]
     si = ix['subtitulo_descricao']
+    # detalhamento por ação (relatórios): UO, programa, localizador, RP, GND e modalidade
+    DET = ['acao', 'unidade_orcamentaria', 'programa', 'subtitulo', 'plano_orcamentario']
+    dd = [(ix[d + '_codigo'], ix[d + '_descricao']) for d in DET]
+    ddic = [dict() for _ in DET]
+    det = {}
+    ir, ig, im = ix['resultado_primario_codigo'], ix['grupo_natureza_despesa_codigo'], ix['modalidade_aplicacao_codigo']
     dic = [dict() for _ in DIMS]
     ufm = {}
     g = {}
@@ -90,15 +96,32 @@ def coletar(ano):
         a = g.get(k)
         if a is None:
             a = g[k] = [0.0] * 6
+        vals = [num(p[vi[j]]) for j in range(6)]
         for j in range(6):
-            a[j] += num(p[vi[j]])
+            a[j] += vals[j]
+        kd = []
+        for j, (c, d) in enumerate(dd):
+            m = ddic[j]
+            cc = p[c] if j != 3 else p[c] + '|' + p[d]  # o código do localizador só é único dentro da UO e ação
+            if cc not in m:
+                m[cc] = (len(m), p[d])
+            kd.append(m[cc][0])
+        kd = tuple(kd) + (p[ir], p[ig], p[im], u)
+        b = det.get(kd)
+        if b is None:
+            b = det[kd] = [0.0] * 5
+        for j in range(5):
+            b[j] += vals[j + 1]
     rows = [list(k) + [round(x) for x in a] for k, a in g.items() if any(abs(x) >= .5 for x in a)]
     out = {'ano': ano, 'lm': lm, 'dims': DIMS + ['uf'],
            'dic': [[[c, d] for c, (i, d) in m.items()] for m in dic] + [[[u, ''] for u in ufm]],
            'rows': rows}
     gravar(f'y/Y{ano}.json', out)
+    drows = [list(k) + [round(x) for x in b] for k, b in det.items() if any(abs(x) >= .5 for x in b)]
+    gravar(f'y/A{ano}.json', {'ano': ano, 'lm': lm, 'cols': DET + ['rp', 'gnd', 'mod', 'uf', 'ini', 'atu', 'emp', 'liq', 'pago'],
+                              'dic': [[[c.split('|')[0], d] for c, (i, d) in m.items()] for m in ddic], 'rows': drows})
     tot = sum(r[9] for r in rows)
-    print(f'SIOP {ano}: {n} linhas, {len(rows)} agregadas, dotação atual R$ {tot / 1e12:.2f} tri, base {lm}')
+    print(f'SIOP {ano}: {n} linhas, {len(rows)} agregadas, {len(drows)} no detalhamento, dotação atual R$ {tot / 1e12:.2f} tri, base {lm}')
 
 
 def main():
@@ -107,7 +130,7 @@ def main():
         anos = [int(a) for a in sys.argv[1:]]
     else:
         # exercício corrente sempre; anteriores só se ainda não existirem; em janeiro, também o anterior
-        anos = [a for a in range(ANO0, hoje.year) if ler(f'y/Y{a}.json') is None]
+        anos = [a for a in range(ANO0, hoje.year) if ler(f'y/Y{a}.json') is None or ler(f'y/A{a}.json') is None]
         if hoje.month <= 2:
             anos.append(hoje.year - 1)
         anos.append(hoje.year)

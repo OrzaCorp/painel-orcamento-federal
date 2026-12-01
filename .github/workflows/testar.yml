@@ -20,7 +20,17 @@ jobs:
         run: python pipeline/coleta_siop.py $(date +%Y)
       - name: Coletar as emendas do exercício corrente (Portal)
         run: python pipeline/coleta_emendas.py $(date +%Y)
+      - name: Coletar instrumentos (Transferegov e convênios do Portal)
+        run: python pipeline/coleta_instrumentos.py
       - name: Coletar partidos (Câmara e Senado)
         run: python pipeline/coleta_parlamentares.py
       - name: Montar o site
         run: python pipeline/montar.py
+      - name: Guardar os dados coletados no teste
+        uses: actions/upload-artifact@v4
+        with:
+          name: dados-teste
+          path: |
+            raw/instrumentos.json
+            raw/y/A*.json
+          retention-days: 3

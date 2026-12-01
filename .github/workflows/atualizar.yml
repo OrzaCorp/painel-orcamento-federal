@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '30 9 * * 1-6'   # segunda a sábado, 6h30 de Brasília
   workflow_dispatch:
+    inputs:
+      anos:
+        description: 'Exercícios da LOA a baixar de novo no SIOP (ex.: 2020 2021). Vazio: só o corrente.'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths: ['web/**', 'pipeline/**', 'raw/**', '.github/workflows/**']
@@ -34,12 +39,17 @@ jobs:
       - name: Coletar LOA (SIOP)
         if: github.event_name != 'push'
         continue-on-error: true
-        run: python pipeline/coleta_siop.py
+        run: python pipeline/coleta_siop.py ${{ github.event.inputs.anos }}
 
       - name: Coletar emendas (Portal da Transparência)
         if: github.event_name != 'push'
         continue-on-error: true
         run: python pipeline/coleta_emendas.py
+
+      - name: Coletar instrumentos (Transferegov e convênios do Portal)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: python pipeline/coleta_instrumentos.py
 
       - name: Coletar partidos (Câmara e Senado)
         if: github.event_name != 'push'
