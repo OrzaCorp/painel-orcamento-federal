@@ -71,6 +71,7 @@ TIPOC = {'Emenda Individual - Transferências com Finalidade Definida': 'Individ
          'Emenda Individual - Transferências Especiais': 'Individual – transferência especial',
          'Emenda de Bancada': 'Bancada estadual', 'Emenda de Comissão': 'Comissão', 'Emenda de Relator': 'Relator-geral'}
 
+ALR = []  # todas as emendas de todos os exercícios, para os alertas por autor
 serie_loa = collections.defaultdict(lambda: [0]*6)
 serie_em = collections.defaultdict(lambda: [0, 0, 0, 0, 0])
 meta_anos = {}
@@ -103,6 +104,7 @@ for ano in ANOS:
         ufd = uf_destino(loc)
         tc = TIPOC.get(tipo, tipo)
         rows.append([aidx[k], tc, ufd, loc, cfun, ac, round(emp), round(liq), round(pag), round(rpi), round(rpp), cod])
+        ALR.append([nome, tautor or 'Sem informação', ufa or 'N/A', pt, ano, cod, tc, ac, loc, round(emp), round(liq), round(pag), round(rpp)])
         s = serie_em[(ano, tc, pt, ufd, ufa if ufa not in ('N/A', '', None) else 'NA')]
         for i, v in enumerate((emp, liq, pag, rpi, rpp)): s[i] += v
     tipos = sorted(set(x[1] for x in rows)); tix = {t: i for i, t in enumerate(tipos)}
@@ -132,6 +134,64 @@ s = json.dumps(meta, ensure_ascii=False, separators=(',', ':'))
 open(OUT + 'meta.json', 'w').write(s)
 print('meta KB', len(s) // 1024, 'serieLoa', len(meta['serieLoa']), 'serieEm', len(meta['serieEm']))
 print('não identificados', sum(nao_id.values()), nao_id.most_common(15))
+
+# ---------- instrumentos (transferências especiais e convênios) ----------
+INS = json.load(open(R + 'instrumentos.json', encoding='utf-8')) if os.path.exists(R + 'instrumentos.json') else {'te': {}, 'conv': {}, 'cols_conv': []}
+codigos = {x[5] for x in ALR}
+inst = {'data': INS.get('data'), 'cols_conv': INS.get('cols_conv', []),
+        'te': {c: v for c, v in INS.get('te', {}).items() if c in codigos},
+        'conv': {c: v for c, v in INS.get('conv', {}).items() if c in codigos}}
+os.makedirs(OUT + 'instrumentos', exist_ok=True)
+tam = 0
+for ano in ANOS:  # um arquivo por exercício da emenda (os 4 primeiros dígitos do código)
+    parte = {'data': inst['data'], 'cols_conv': inst['cols_conv'],
+             'te': {c: v for c, v in inst['te'].items() if c[:4] == str(ano)},
+             'conv': {c: v for c, v in inst['conv'].items() if c[:4] == str(ano)}}
+    s = json.dumps(parte, ensure_ascii=False, separators=(',', ':'))
+    tam += len(s)
+    open(OUT + f'instrumentos/{ano}.json', 'w', encoding='utf-8').write(s)
+print('instrumentos KB', tam // 1024, 'TE', len(inst['te']), 'convênios/parcerias', len(inst['conv']))
+
+def situacao(cod):
+    # resumo curto do instrumento: muda quando a situação, o plano, os empenhos ou os convênios mudam
+    partes = [f"{p[0]} {p[2]} {len(p[7])}NE" for p in inst['te'].get(cod, [])]
+    cv = inst['conv'].get(cod, [])
+    if cv:
+        partes.append(f"{len(cv)} conv. R$ {sum(_num(c[4]) for c in cv):,.0f}".replace(',', '.'))
+    return '; '.join(partes)
+
+def _num(x):
+    try:
+        return float(str(x).replace('.', '').replace(',', '.'))
+    except ValueError:
+        return 0.0
+
+# ---------- índice para os alertas por autor ----------
+akey, alist, em_al = {}, [], []
+DT, DTi = [], {}
+def D_(t):
+    if t not in DTi:
+        DTi[t] = len(DT); DT.append(t)
+    return DTi[t]
+for nome, tautor, ufa, pt, ano, cod, tc, ac, loc, emp, liq, pag, rpp in ALR:
+    k = (nome, ufa, tautor)
+    if k not in akey:
+        akey[k] = len(alist); alist.append([nome, tautor, ufa, pt])
+    alist[akey[k]][3] = pt  # partido mais recente
+    em_al.append([akey[k], ano, cod, D_(tc), ac, D_(loc), emp, liq, pag, rpp, situacao(cod)])
+s = json.dumps({'autores': alist, 'textos': DT, 'emendas': em_al}, ensure_ascii=False, separators=(',', ':'))
+open(OUT + 'alertas.json', 'w', encoding='utf-8').write(s)
+print('alertas KB', len(s) // 1024, 'autores', len(alist))
+
+# ---------- detalhamento por ação (relatórios) ----------
+os.makedirs(OUT + 'acoes', exist_ok=True)
+for ano in ANOS:
+    f = R + f'y/A{ano}.json'
+    if os.path.exists(f):
+        open(OUT + f'acoes/{ano}.json', 'w', encoding='utf-8').write(open(f, encoding='utf-8').read())
+meta['detalhe'] = [a for a in ANOS if os.path.exists(R + f'y/A{a}.json')]
+meta['instrumentos'] = inst['data']
+open(OUT + 'meta.json', 'w').write(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
 
 logo = base64.b64encode(open(os.path.join(RAIZ, 'web', 'logo.png'), 'rb').read()).decode()
 html = open(os.path.join(RAIZ, 'web', 'index.html'), encoding='utf-8').read().replace('__LOGO__', logo)

@@ -115,6 +115,30 @@ tr.tot td{font-weight:700;border-top:2px solid var(--deep);cursor:default}
 footer{margin-top:18px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:4px}
 .loading{padding:40px;text-align:center;color:var(--muted)}
 @media (max-width:600px){.map{height:330px}.ttl h1{font-size:1.3rem}.base{text-align:left}.filters{position:static}}
+/* ferramentas: alertas e relatórios */
+.tools{display:flex;gap:8px;align-items:flex-end}
+.tbtn{font:inherit;font-size:.88rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:6px;padding:7px 11px;cursor:pointer;position:relative}
+.tbtn:hover{border-color:var(--teal)}
+.tbtn svg{width:16px;height:16px;flex:none}
+.badge{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;border-radius:999px;font-size:.7rem;min-width:18px;height:18px;padding:0 5px;display:flex;align-items:center;justify-content:center}
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:10px;padding:10px 14px;border-radius:8px;background:var(--red-soft);border:1px solid var(--red);color:var(--ink)}
+.banner b{color:var(--red)}
+dialog.dlg{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog.dlg::backdrop{background:rgba(7,21,38,.55)}
+.dlg-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.dlg-h h2{margin:0;font-size:1.1rem;color:var(--deep)}
+.dlg-b{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.dlg-b label.l{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.dlg-b input[type=text],.dlg-b select{font:inherit;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+.row2{display:flex;gap:8px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--teal-soft);border:1px solid var(--teal);border-radius:999px;padding:3px 6px 3px 10px;font-size:.84rem}
+.chip button{border:none;background:none;color:var(--ink);cursor:pointer;font-size:1rem;line-height:1;padding:0 3px}
+.chg{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:.88rem}
+.chg .d{color:var(--muted);font-size:.8rem}
+.up{color:var(--ok);font-weight:700}.dn{color:var(--red);font-weight:700}
+.btn.pri{background:var(--navy);color:var(--surface);border-color:var(--navy);font-weight:700;padding:7px 14px}
+.instr{font-size:.82rem;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -126,8 +150,47 @@ footer{margin-top:18px;font-size:.78rem;color:var(--muted);border-top:1px solid 
     <p>Execução da despesa da LOA (Orçamentos Fiscal e da Seguridade Social) com destaque para as emendas parlamentares</p>
   </div>
   <div class="yearbox"><label for="f-ano">Exercício</label><select id="f-ano"></select></div>
+  <div class="tools">
+    <button type="button" class="tbtn" id="btn-alertas" title="Acompanhar as emendas de autores escolhidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas<span class="badge" id="al-badge" hidden></span></button>
+    <button type="button" class="tbtn" id="btn-rel" title="Gerar relatório em PDF por autor ou por ação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 18h4"/></svg>Relatório PDF</button>
+  </div>
   <div class="base" id="base"></div>
 </header>
+<div id="al-banner"></div>
+
+<dialog class="dlg" id="dlg-al" aria-labelledby="dlg-al-t">
+  <div class="dlg-h"><h2 id="dlg-al-t">Alertas por autor de emenda</h2><button type="button" class="btn" data-close>Fechar</button></div>
+  <div class="dlg-b">
+    <div><label class="l" for="al-in">Autores acompanhados</label>
+      <div class="row2"><input type="text" id="al-in" list="al-dl" placeholder="Digite o nome do parlamentar, bancada ou comissão" autocomplete="off"><button type="button" class="btn" id="al-add">Incluir</button></div>
+      <datalist id="al-dl"></datalist></div>
+    <div class="chips" id="al-chips"></div>
+    <div id="al-list"></div>
+    <div class="row2" style="justify-content:space-between;flex-wrap:wrap"><span class="instr" id="al-info"></span><button type="button" class="btn pri" id="al-visto">Marcar tudo como visto</button></div>
+  </div>
+</dialog>
+
+<dialog class="dlg" id="dlg-in" aria-labelledby="dlg-in-t">
+  <div class="dlg-h"><h2 id="dlg-in-t">Instrumentos da emenda</h2><button type="button" class="btn" data-close>Fechar</button></div>
+  <div class="dlg-b" id="in-b"></div>
+</dialog>
+
+<dialog class="dlg" id="dlg-rel" aria-labelledby="dlg-rel-t">
+  <div class="dlg-h"><h2 id="dlg-rel-t">Relatório em PDF</h2><button type="button" class="btn" data-close>Fechar</button></div>
+  <div class="dlg-b">
+    <div class="row2" style="flex-wrap:wrap;gap:12px">
+      <div><span class="l" style="font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700">Relatório por</span><br>
+        <div class="seg" id="rel-modo"><button type="button" data-m="autor" aria-pressed="true">Autor</button><button type="button" data-m="acao" aria-pressed="false">Ação</button></div></div>
+      <div style="flex:1;min-width:140px"><label class="l" for="rel-ano">Exercício</label><select id="rel-ano"></select></div>
+    </div>
+    <div><label class="l" for="rel-in" id="rel-lbl">Autores</label>
+      <div class="row2"><input type="text" id="rel-in" list="rel-dl" autocomplete="off"><button type="button" class="btn" id="rel-add">Incluir</button></div>
+      <datalist id="rel-dl"></datalist></div>
+    <div class="chips" id="rel-chips"></div>
+    <p class="instr" id="rel-desc"></p>
+    <div class="row2" style="justify-content:space-between;flex-wrap:wrap"><span class="instr" id="rel-st"></span><button type="button" class="btn pri" id="rel-go">Gerar PDF</button></div>
+  </div>
+</dialog>
 
 <nav class="tabs" role="tablist">
   <button role="tab" id="tab-exec" aria-selected="true" data-v="exec">Execução da despesa</button>
@@ -549,11 +612,11 @@ function renderEm(){
   if(dd==='autor'){const g=groupE('autorKey','autor');const info=new Map();E.R.forEach(r=>info.set(r.autorKey,r));rows=[...g].map(([k,v])=>({k,v,i:info.get(k)}));fk='autor';
     cols=[{t:'Autor',val:r=>r.i.nome,html:r=>`${esc(r.i.nome)}<span class="tag">${esc(r.i.tautor)}</span>`},{t:'UF',val:r=>r.i.ufa},{t:'Partido',val:r=>r.i.partido},...ecols.slice(1)]}
   else if(dd==='emenda'){rows=E.R.filter(r=>passE(r)).map(r=>({k:r.cod,v:{n:1,emp:r.emp,liq:r.liq,pag:r.pag,rpp:r.rpp},i:r}));fk=null;
-    cols=[{t:'Emenda',val:r=>r.k,xl:r=>r.k+' – '+r.i.nome+' ('+r.i.partido+') – ação '+r.i.acao+' – '+r.i.loc,html:r=>`<span class="code">${esc(r.k)}</span>${esc(r.i.nome)} <span class="tag">${esc(r.i.partido)}</span><br><span class="note">${esc(r.i.acao)} – ${esc(E.acao[r.i.acao]||'')} · ${esc(r.i.loc)}</span>`},{t:'Tipo',val:r=>r.i.tipo},...ecols.slice(2)]}
+    cols=[{t:'Emenda',val:r=>r.k,xl:r=>r.k+' – '+r.i.nome+' ('+r.i.partido+') – ação '+r.i.acao+' – '+r.i.loc,html:r=>`<span class="code">${esc(r.k)}</span>${esc(r.i.nome)} <span class="tag">${esc(r.i.partido)}</span><br><span class="note">${esc(r.i.acao)} – ${esc(E.acao[r.i.acao]||'')} · ${esc(r.i.loc)}</span>`},{t:'Tipo',val:r=>r.i.tipo},...ecols.slice(2)];$('#emw').title='Clique numa emenda para ver o plano de ação, o convênio ou a parceria'}
   else{const kk=dd;const g=groupE(kk,kk);rows=[...g].map(([k,v])=>({k,v}));fk=kk;const dn=kk==='acao'?E.acao:E.funcao;
     cols=[{t:kk==='acao'?'Ação':'Função',val:r=>r.k,html:r=>`<span class="code">${esc(r.k)}</span>${esc(dn[r.k]||'')}`},...ecols.slice(1)]}
   const s0={c:cols.findIndex(c=>c.t==='Empenhado'),d:-1};
-  const drawE=()=>{$('#emw').innerHTML=table('tem',cols,rows,{key:fk?(r=>r.k):null,limit:300,cls:r=>fk&&st.f[fk]===r.k?'sel':'',sort:s0});bindTable($('#emw'),'tem',cols,fk?(k=>toggleF(fk,k)):null,drawE,s0)};drawE();
+  const drawE=()=>{$('#emw').innerHTML=table('tem',cols,rows,{key:(fk||dd==='emenda')?(r=>r.k):null,limit:300,cls:r=>fk&&st.f[fk]===r.k?'sel':'',sort:s0});bindTable($('#emw'),'tem',cols,fk?(k=>toggleF(fk,k)):(dd==='emenda'?(k=>verInstr(k)):null),drawE,s0)};drawE();
   $('#esel').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){st.emDetail=b.dataset.d;render()}});
   renderSerieEm();
   // transferências especiais
@@ -581,6 +644,203 @@ function renderEm(){
   });
 }
 
+/* ================= alertas por autor ================= */
+const LS='painelOrc.alertas.v1';
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS))||{autores:[],snap:{}}}catch(e){return {autores:[],snap:{}}}};
+const lsSet=v=>{try{localStorage.setItem(LS,JSON.stringify(v));return true}catch(e){return false}};
+let AL=null,ALP=null;
+function loadAlertas(){if(AL)return Promise.resolve(AL);if(ALP)return ALP;
+  ALP=fetch('data/alertas.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+    d.key=d.autores.map(a=>a[0]+'|'+a[2]+'|'+a[1]);d.lbl=d.autores.map(a=>`${a[0]} (${a[2]==='N/A'?a[1]:a[2]+' · '+a[3]})`);
+    d.byKey=Object.fromEntries(d.key.map((k,i)=>[k,i]));d.byLbl=Object.fromEntries(d.lbl.map((l,i)=>[l,i]));
+    d.porAutor=new Map();d.emendas.forEach(e=>{let a=d.porAutor.get(e[0]);if(!a){a=[];d.porAutor.set(e[0],a)}a.push(e)});
+    AL=d;return d});return ALP}
+const emSnap=e=>[e[6],e[7],e[8],e[9],e[10]];
+function mudancas(d,cfg){const out=[];
+  for(const k of cfg.autores){const i=d.byKey[k];if(i==null)continue;
+    for(const e of d.porAutor.get(i)||[]){const old=cfg.snap[e[2]];const now=emSnap(e);
+      if(!old){if(cfg.base&&cfg.base[k])out.push({i,e,tipo:'nova'});continue}
+      const dif=[];['Empenhado','Liquidado','Pago','Restos a pagar pagos'].forEach((t,j)=>{if(Math.round(old[j])!==Math.round(now[j]))dif.push([t,old[j],now[j]])});
+      if((old[4]||'')!==(now[4]||''))dif.push(['Instrumento',old[4],now[4]]);
+      if(dif.length)out.push({i,e,tipo:'mudou',dif})}}
+  return out}
+function baseline(d,cfg,keys){keys.forEach(k=>{const i=d.byKey[k];if(i==null)return;(d.porAutor.get(i)||[]).forEach(e=>{cfg.snap[e[2]]=emSnap(e)});cfg.base=cfg.base||{};cfg.base[k]=new Date().toISOString()})}
+function alertBadge(n){const b=$('#al-badge');b.hidden=!n;b.textContent=n>99?'99+':n;
+  $('#al-banner').innerHTML=n?`<div class="banner" role="status"><span><b>${nf.format(n)} ${n===1?'mudança':'mudanças'}</b> nas emendas dos autores que você acompanha desde a última visita.</span><button type="button" class="btn" id="al-ver">Ver as mudanças</button></div>`:'';
+  const v=$('#al-ver');if(v)v.addEventListener('click',openAlertas)}
+function checkAlertas(){const cfg=lsGet();if(!cfg.autores.length){alertBadge(0);return}
+  loadAlertas().then(d=>{alertBadge(mudancas(d,cfg).length)}).catch(()=>{})}
+function fmtChg(t,a,b){if(t==='Instrumento')return `<div>Instrumento: situação ou empenhos alterados${b?` <span class="d">(${esc(String(b).slice(0,140))})</span>`:''}</div>`;
+  const up=b>a;return `<div>${t}: ${brl(a)} → <span class="${up?'up':'dn'}">${brl(b)}</span> <span class="d">(${up?'+':''}${brl(b-a)})</span></div>`}
+function drawAlertas(){const d=AL,cfg=lsGet();
+  $('#al-chips').innerHTML=cfg.autores.map(k=>{const i=d.byKey[k];return `<span class="chip">${esc(i!=null?d.lbl[i]:k.split('|')[0])}<button type="button" data-rm="${esc(k)}" aria-label="Remover">×</button></span>`}).join('')||'<span class="instr">Nenhum autor escolhido. Inclua um ou mais autores acima.</span>';
+  const ch=mudancas(d,cfg);
+  $('#al-list').innerHTML=!cfg.autores.length?'':ch.length?ch.slice(0,300).map(c=>{const e=c.e;return `<div class="chg"><div><b>${esc(d.autores[c.i][0])}</b> · emenda <span class="code">${esc(e[2])}</span> (${e[1]}) ${c.tipo==='nova'?'<span class="tag" style="color:var(--red);border-color:var(--red)">nova</span>':''}</div>
+    <div class="d">Ação ${esc(e[4])} · ${esc(d.textos[e[3]])} · ${esc(d.textos[e[5]])}</div>${c.tipo==='nova'?`<div>Empenhado ${brl(e[6])} · Pago ${brl(e[8])}</div>`:c.dif.map(x=>fmtChg(...x)).join('')}</div>`}).join('')+(ch.length>300?`<p class="instr">Mostrando 300 de ${nf.format(ch.length)} mudanças.</p>`:''):'<p class="instr">Nenhuma mudança desde a última vez que você marcou como visto.</p>';
+  const nE=cfg.autores.reduce((s,k)=>s+((d.porAutor.get(d.byKey[k])||[]).length),0);
+  $('#al-info').textContent=`Acompanhando ${nE} emendas (todos os exercícios). Dados do Portal da Transparência de ${META.portal}${META.instrumentos?' e do Transferegov de '+META.instrumentos:''}. Os autores escolhidos ficam guardados neste navegador.`;
+  $('#al-visto').disabled=!ch.length;alertBadge(ch.length)}
+function openAlertas(){const dl=$('#dlg-al');if(!dl.open)dl.showModal();$('#al-list').innerHTML='<p class="instr">Carregando…</p>';
+  loadAlertas().then(d=>{if(!$('#al-dl').options.length)$('#al-dl').innerHTML=d.lbl.map(l=>`<option value="${esc(l)}">`).join('');drawAlertas()})
+   .catch(e=>{$('#al-list').innerHTML=`<p class="instr">Não foi possível carregar os dados dos alertas (${esc(e.message)}).</p>`})}
+function addAutorAlerta(){const v=$('#al-in').value.trim();const d=AL;if(!d||!v)return;let i=d.byLbl[v];
+  if(i==null){const q=v.toLowerCase();i=d.lbl.findIndex(l=>l.toLowerCase().includes(q))}if(i<0){$('#al-info').textContent='Autor não encontrado. Escolha um nome da lista.';return}
+  const cfg=lsGet();const k=d.key[i];if(!cfg.autores.includes(k)){cfg.autores.push(k);baseline(d,cfg,[k]);if(!lsSet(cfg))$('#al-info').textContent='Este navegador não permite guardar os autores (modo privado?).'}
+  $('#al-in').value='';drawAlertas()}
+$('#btn-alertas').addEventListener('click',openAlertas);
+$('#al-add').addEventListener('click',addAutorAlerta);
+$('#al-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addAutorAlerta()}});
+$('#al-chips').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const cfg=lsGet();const k=b.dataset.rm;cfg.autores=cfg.autores.filter(x=>x!==k);
+  const i=AL.byKey[k];if(i!=null)(AL.porAutor.get(i)||[]).forEach(e=>{delete cfg.snap[e[2]]});if(cfg.base)delete cfg.base[k];lsSet(cfg);drawAlertas()});
+$('#al-visto').addEventListener('click',()=>{const cfg=lsGet();baseline(AL,cfg,cfg.autores);lsSet(cfg);drawAlertas()});
+document.querySelectorAll('dialog [data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+
+function verInstr(cod){const y=+String(cod).slice(0,4)||st.ano;const r=E.R.find(x=>x.cod===cod);const dl=$('#dlg-in');$('#in-b').innerHTML='<p class="instr">Carregando…</p>';dl.showModal();
+  instrData(y).then(ins=>{const te=ins.te[cod]||[],cv=ins.conv[cod]||[];
+    let h=r?`<div><b>${esc(r.nome)}</b> · emenda <span class="code">${esc(cod)}</span><br><span class="instr">${esc(r.tipo)} · ação ${esc(r.acao)} – ${esc(E.acao[r.acao]||'')} · ${esc(r.loc)}</span><br>Empenhado ${brl(r.emp)} · Pago ${brl(r.pag)}${r.rpp?` · RP pagos ${brl(r.rpp)}`:''}</div>`:'';
+    h+=te.map(p=>{const ne=p[7].reduce((s2,e)=>s2+e[4],0);return `<div class="chg"><div><b>Plano de ação ${esc(p[0])}</b> <span class="tag">${esc(p[2]||'')}</span></div><div>${esc(p[3]||'')} / ${esc(p[4]||'')}</div><div class="d">Custeio ${brl(p[5])} · Investimento ${brl(p[6])} · Empenhado ${brl(ne)} em ${p[7].length} nota(s) de empenho</div>${p[7].length?`<div class="d">${p[7].slice(0,8).map(e=>`${esc(e[0])} (${esc(e[1]||'')}) GND ${esc(e[2])} · MA ${esc(e[3])} · ${brl(e[4])}`).join('<br>')}</div>`:''}</div>`}).join('');
+    h+=cv.map(c=>`<div class="chg"><div><b>${esc(c[0])} ${esc(c[1])}</b>${c[5]?` <span class="tag">${esc(c[5])}</span>`:''}</div><div>${esc(c[2])}</div><div class="d">${esc(c[3])}</div>${c[4]?`<div>Valor R$ ${esc(c[4])}</div>`:''}</div>`).join('');
+    if(!te.length&&!cv.length)h+='<p class="instr">Nenhum plano de ação, convênio ou parceria ligado a esta emenda nas bases do Transferegov e do Portal da Transparência. Emendas executadas diretamente pelo órgão ou fundo a fundo não têm instrumento nessas bases.</p>';
+    h+=`<p class="instr">Fontes: Transferegov (transferências especiais) e Portal da Transparência (convênios e parcerias)${ins.data?', coletados em '+esc(ins.data):''}.</p>`;
+    $('#in-b').innerHTML=h})}
+
+/* ================= relatórios em PDF ================= */
+const rel={modo:'autor',sel:[]};
+let PDFLIB=null;
+function loadScript(urls){return new Promise((ok,ko)=>{const tryN=i=>{if(i>=urls.length)return ko(new Error('biblioteca indisponível'));const s=document.createElement('script');s.src=urls[i];s.onload=ok;s.onerror=()=>{s.remove();tryN(i+1)};document.head.appendChild(s)};tryN(0)})}
+function loadPdf(){if(PDFLIB)return PDFLIB;PDFLIB=loadScript(['https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'])
+  .then(()=>loadScript(['https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js']));PDFLIB.catch(()=>{PDFLIB=null});return PDFLIB}
+const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()});
+const ACX={},INSTR={};
+function anoData(y){if(CACHE[y])return Promise.resolve(CACHE[y]);return getJSON('data/'+y+'.json').then(d=>{CACHE[y]=d;return d})}
+function acoesData(y){if(!(META.detalhe||[]).includes(y))return Promise.resolve(null);if(ACX[y])return Promise.resolve(ACX[y]);return getJSON('data/acoes/'+y+'.json').then(d=>{ACX[y]=d;return d}).catch(()=>null)}
+function instrData(y){if(INSTR[y])return Promise.resolve(INSTR[y]);return getJSON('data/instrumentos/'+y+'.json').then(d=>{INSTR[y]=d;return d}).catch(()=>({te:{},conv:{},cols_conv:[]}))}
+function relOptions(){
+  const y=+$('#rel-ano').value;$('#rel-lbl').textContent=rel.modo==='autor'?'Autores':'Ações orçamentárias';
+  $('#rel-in').placeholder=rel.modo==='autor'?'Digite o nome do autor':'Digite o código ou o nome da ação (ex.: 2E90)';
+  $('#rel-desc').textContent=rel.modo==='autor'?'Para cada autor: resumo, lista das emendas, instrumentos de execução (planos de ação das transferências especiais e convênios) e execução por GND e modalidade de aplicação.':'Para cada ação: identificação, resumo da execução, detalhamento por unidade orçamentária e localizador, execução por GND e por modalidade de aplicação e as emendas alocadas na ação.';
+  $('#rel-chips').innerHTML=rel.sel.map((v,i)=>`<span class="chip">${esc(v.lbl)}<button type="button" data-ri="${i}" aria-label="Remover">×</button></span>`).join('')||'<span class="instr">Inclua um ou mais itens.</span>';
+  $('#rel-dl').innerHTML='';$('#rel-st').textContent='Carregando a lista…';
+  anoData(y).then(d=>{if(+$('#rel-ano').value!==y)return;
+    if(rel.modo==='autor'){const m=new Map();d.em.autores.forEach(a=>m.set(a[0]+'|'+a[2]+'|'+a[1],`${a[0]} (${a[2]==='N/A'?a[1]:a[2]+' · '+a[3]})`));rel.opts=[...m].map(([k,l])=>({k,lbl:l}))}
+    else{const ac=new Map();const di=d.loa.dims.indexOf('acao');d.loa.dic[di].forEach(([c,t])=>ac.set(c,t));Object.entries(d.em.acao||{}).forEach(([c,t])=>{if(!ac.has(c))ac.set(c,t)});rel.opts=[...ac].map(([c,t])=>({k:c,lbl:c+' – '+t}))}
+    rel.opts.sort((a,b)=>a.lbl.localeCompare(b.lbl,'pt-BR'));$('#rel-dl').innerHTML=rel.opts.map(o=>`<option value="${esc(o.lbl)}">`).join('');$('#rel-st').textContent=''})
+   .catch(e=>{$('#rel-st').textContent='Não foi possível carregar o exercício ('+e.message+').'})}
+function relAdd(){const v=$('#rel-in').value.trim();if(!v||!rel.opts)return;const q=v.toLowerCase();
+  let o=rel.opts.find(x=>x.lbl===v)||rel.opts.find(x=>x.k.toLowerCase()===q)||rel.opts.find(x=>x.lbl.toLowerCase().includes(q));
+  if(!o){$('#rel-st').textContent='Não encontrado. Escolha um item da lista.';return}
+  if(!rel.sel.some(x=>x.k===o.k))rel.sel.push(o);$('#rel-in').value='';$('#rel-st').textContent='';relOptions()}
+$('#btn-rel').addEventListener('click',()=>{const s=$('#rel-ano');s.innerHTML=META.anos.slice().reverse().map(y=>`<option value="${y}">${y}</option>`).join('');s.value=String(st.ano);
+  if(!rel.sel.length){if(rel.modo==='acao'&&st.f.acao)rel.sel=[{k:st.f.acao,lbl:st.f.acao+' – '+(L.desc.acao[st.f.acao]||E.acao[st.f.acao]||'')}]}
+  relOptions();$('#dlg-rel').showModal()});
+$('#rel-ano').addEventListener('change',()=>{rel.sel=[];relOptions()});
+$('#rel-modo').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.dataset.m===rel.modo)return;rel.modo=b.dataset.m;rel.sel=[];
+  $('#rel-modo').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===rel.modo));relOptions()});
+$('#rel-add').addEventListener('click',relAdd);
+$('#rel-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();relAdd()}});
+$('#rel-chips').addEventListener('click',e=>{const b=e.target.closest('[data-ri]');if(b){rel.sel.splice(+b.dataset.ri,1);relOptions()}});
+$('#rel-go').addEventListener('click',()=>{if(!rel.sel.length){$('#rel-st').textContent='Inclua ao menos um item.';return}
+  const y=+$('#rel-ano').value;$('#rel-go').disabled=true;$('#rel-st').textContent='Preparando o relatório…';
+  Promise.all([loadPdf(),anoData(y),acoesData(y),rel.modo==='autor'?instrData(y):null]).then(([_,d,ax,ins])=>gerarPdf(y,d,ax,ins))
+   .then(()=>{$('#rel-st').textContent='Relatório gerado.'}).catch(e=>{$('#rel-st').textContent='Não foi possível gerar o relatório ('+e.message+').'}).finally(()=>{$('#rel-go').disabled=false})});
+
+const RN=v=>'R$ '+(Math.round(v)||0).toLocaleString('pt-BR');const N0=v=>(Math.round(v)||0).toLocaleString('pt-BR');
+const PC=(a,b)=>b>0?(a/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'–';
+const NAVY=[19,55,92],DEEP=[11,40,74],TEAL=[44,167,170],RED=[180,31,31];
+function pdfDoc(titulo,sub){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});doc._t=titulo;doc._s=sub;return doc}
+function pdfHeader(doc){const W=doc.internal.pageSize.getWidth();doc.setFillColor(...DEEP);doc.rect(0,0,W,22,'F');
+  try{const img=document.querySelector('.logo img');doc.setFillColor(255,255,255);doc.roundedRect(10,4,34,14,1.5,1.5,'F');doc.addImage(img.src,'PNG',11.5,5,31,12,undefined,'FAST')}catch(e){}
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(doc._t,50,11);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(doc._s,50,17);doc.setTextColor(0,0,0)}
+function pdfFooters(doc){const n=doc.getNumberOfPages(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...TEAL);doc.setLineWidth(.4);doc.line(10,H-13,W-10,H-13);doc.setFontSize(7);doc.setTextColor(90,108,128);
+    doc.text('Orza Estudos e Assessoria · Cesar Lima',10,H-9);doc.text(`Fontes: SIOP (LOA), Portal da Transparência, Transferegov. Gerado em ${new Date().toLocaleDateString('pt-BR')}.`,10,H-5.5);doc.text(`Página ${i} de ${n}`,W-10,H-9,{align:'right'})}}
+function h2(doc,y,t){if(y>255){doc.addPage();pdfHeader(doc);y=30}doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...NAVY);const ls=doc.splitTextToSize(t,doc.internal.pageSize.getWidth()-20);doc.text(ls,10,y);doc.setTextColor(0,0,0);doc.setFont('helvetica','normal');return y+3+(ls.length-1)*5}
+function h3(doc,y,t){if(y>262){doc.addPage();pdfHeader(doc);y=30}doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...DEEP);const ls=doc.splitTextToSize(t,doc.internal.pageSize.getWidth()-20);doc.text(ls,10,y+4);doc.setTextColor(0,0,0);doc.setFont('helvetica','normal');return y+6+(ls.length-1)*4.2}
+function para(doc,y,t,sz=8.5){doc.setFontSize(sz);const W=doc.internal.pageSize.getWidth();const ls=doc.splitTextToSize(t,W-20);if(y+ls.length*4>280){doc.addPage();pdfHeader(doc);y=30}doc.text(ls,10,y+3);return y+ls.length*3.8+2}
+function tbl(doc,y,head,body,opt={}){doc.autoTable({startY:y,head:[head],body,margin:{top:28,left:10,right:10,bottom:18},theme:'grid',
+  styles:{font:'helvetica',fontSize:opt.fs||7.5,cellPadding:1.4,lineColor:[216,224,233],lineWidth:.15,overflow:'linebreak'},headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold'},
+  alternateRowStyles:{fillColor:[247,249,251]},columnStyles:opt.cs||{},didDrawPage:()=>pdfHeader(doc),
+  didParseCell:c=>{if(c.section==='body'&&opt.bold&&opt.bold(c.row.index))c.cell.styles.fontStyle='bold'}});return doc.lastAutoTable.finalY+5}
+const numCols=(from,to)=>{const o={};for(let i=from;i<=to;i++)o[i]={halign:'right'};return o};
+function kv(doc,y,pairs){const body=pairs.map(([k,v])=>[k,v]);return tbl(doc,y,['Item','Valor'],body,{cs:{0:{cellWidth:55,fontStyle:'bold'},1:{halign:'left'}}})}
+function agg(rows,key,vi){const m=new Map();rows.forEach(r=>{const k=key(r);let a=m.get(k);if(!a){a=new Array(vi.length).fill(0);m.set(k,a)}vi.forEach((f,j)=>a[j]+=f(r))});return m}
+
+function gerarPdf(y,d,ax,ins){
+  const doc=pdfDoc(rel.modo==='autor'?'Relatório de emendas por autor':'Relatório de execução por ação orçamentária',`Exercício ${y} · ${rel.sel.length} ${rel.modo==='autor'?(rel.sel.length>1?'autores':'autor'):(rel.sel.length>1?'ações':'ação')} · SIOP de ${new Date(d.base).toLocaleDateString('pt-BR')} · Portal de ${META.portal}`);
+  pdfHeader(doc);let Y=30;
+  const C=d.loa.dims,dic=d.loa.dic,code=i=>dic[i].map(x=>x[0]);const desc=i=>Object.fromEntries(dic[i]);
+  const ia=C.indexOf('acao'),io=C.indexOf('orgao'),ig=C.indexOf('gnd'),im=C.indexOf('mod'),ir=C.indexOf('rp'),iu=C.indexOf('uf'),ifn=C.indexOf('funcao');
+  const cA=code(ia),cO=code(io),cG=code(ig),cM=code(im),cR=code(ir),cU=code(iu),cF=code(ifn),dA=desc(ia),dO=desc(io),dG=desc(ig),dM=desc(im),dF=desc(ifn);
+  const LR=d.loa.rows.map(r=>({acao:cA[r[ia]],orgao:cO[r[io]],gnd:cG[r[ig]],mod:cM[r[im]],rp:cR[r[ir]],uf:cU[r[iu]],fn:cF[r[ifn]],v:r.slice(7)}));
+  const ER=d.em.rows.map(r=>{const a=d.em.autores[r[0]];return {k:a[0]+'|'+a[2]+'|'+a[1],nome:a[0],tautor:a[1],ufa:a[2],partido:a[3],tipo:d.em.tipos[r[1]],ufd:r[2],loc:d.em.locs[r[3]],acao:r[5],emp:r[6],liq:r[7],pag:r[8],rpi:r[9],rpp:r[10],cod:r[11]}});
+  const gndMod=(rows,get,lbl)=>{[['GND',r=>r.gnd,dG],['Modalidade de aplicação',r=>r.mod,dM]].forEach(([t,f,dn])=>{
+      const m=agg(rows,f,[r=>get(r)[1],r=>get(r)[2],r=>get(r)[3],r=>get(r)[4],r=>get(r)[5]]);const body=[...m].filter(([k,v])=>v.some(x=>Math.abs(x)>=1)).sort((a,b)=>b[1][1]-a[1][1]).map(([k,v])=>[k+' – '+(dn[k]||''),N0(v[0]),N0(v[1]),N0(v[2]),N0(v[4]),PC(v[2],v[1]),PC(v[4],v[1])]);
+      const t0=[...m.values()].reduce((s,v)=>s.map((x,i)=>x+v[i]),[0,0,0,0,0]);body.push(['Total',N0(t0[0]),N0(t0[1]),N0(t0[2]),N0(t0[4]),PC(t0[2],t0[1]),PC(t0[4],t0[1])]);
+      Y=h3(doc,Y,`Execução por ${t}${lbl?' – '+lbl:''}`);Y=tbl(doc,Y,[t,'Dotação inicial (R$)','Dotação atual (R$)','Empenhado (R$)','Pago (R$)','% emp.','% pago'],body,{fs:7,cs:Object.assign(numCols(1,6),{0:{cellWidth:58},5:{cellWidth:13,halign:'right'},6:{cellWidth:13,halign:'right'}}),bold:i=>i===body.length-1})})};
+
+  if(rel.modo==='acao'){
+    const det=ax;const dcols=det?det.cols:null;
+    rel.sel.forEach((s,si)=>{if(si>0){doc.addPage();pdfHeader(doc);Y=30}
+      const ac=s.k;const rows=LR.filter(r=>r.acao===ac);const t=rows.reduce((a,r)=>a.map((x,i)=>x+r.v[i]),[0,0,0,0,0,0]);
+      Y=h2(doc,Y,`Ação ${ac} – ${dA[ac]||d.em.acao[ac]||''}`);
+      const orgs=[...new Set(rows.map(r=>r.orgao))].map(o=>o+' – '+(dO[o]||'')).join('; ');const fns=[...new Set(rows.map(r=>r.fn))].map(f=>f+' – '+(dF[f]||'')).join('; ');
+      const rps=[...new Set(rows.map(r=>r.rp))].sort().map(r=>RPCURTO[r]||'RP '+r).join('; ');
+      let uos='',progs='';
+      if(det){const A=det.dic;const dr=det.rows.filter(r=>A[0][r[0]][0]===ac);uos=[...new Set(dr.map(r=>A[1][r[1]][0]+' – '+A[1][r[1]][1]))].join('; ');progs=[...new Set(dr.map(r=>A[2][r[2]][0]+' – '+A[2][r[2]][1]))].join('; ')}
+      Y=h3(doc,Y,'Identificação');
+      Y=kv(doc,Y,[['Órgão(s)',orgs||'–'],...(uos?[['Unidade(s) orçamentária(s)',uos]]:[]),...(progs?[['Programa(s)',progs]]:[]),['Função',fns||'–'],['Resultado primário',rps||'–']]);
+      Y=h3(doc,Y,'Resumo da execução');
+      Y=tbl(doc,Y,['PLOA','Dotação inicial','Dotação atual','Empenhado','Liquidado','Pago','% emp.','% pago'],[[RN(t[0]),RN(t[1]),RN(t[2]),RN(t[3]),RN(t[4]),RN(t[5]),PC(t[3],t[2]),PC(t[5],t[2])]],{cs:numCols(0,7)});
+      if(det){const A=det.dic;const dr=det.rows.filter(r=>A[0][r[0]][0]===ac);
+        const m=agg(dr,r=>r[1]+'|'+r[2]+'|'+r[3],[r=>r[9],r=>r[10],r=>r[11],r=>r[13]]);
+        let body=[...m].sort((a,b)=>b[1][1]-a[1][1]).map(([k,v])=>{const [u,p,l]=k.split('|').map(Number);return [A[1][u][0],A[2][p][0],A[3][l][1],RN(v[0]),RN(v[1]),RN(v[2]),RN(v[3]),PC(v[2],v[1])]});
+        const tot=body.length;if(tot>60)body=body.slice(0,60);
+        Y=h3(doc,Y,`Detalhamento por unidade orçamentária, programa e localizador${tot>60?` (60 maiores de ${tot})`:''}`);
+        Y=tbl(doc,Y,['UO','Programa','Localizador (subtítulo)','Dotação inicial','Dotação atual','Empenhado','Pago','% emp.'],body,{fs:7,cs:Object.assign({0:{cellWidth:12},1:{cellWidth:13},2:{cellWidth:62}},numCols(3,7))})}
+      else Y=para(doc,Y,'Detalhamento por unidade orçamentária e localizador ainda não disponível para este exercício. Os quadros abaixo usam a base agregada do painel.');
+      if(det){const A=det.dic;const dr=det.rows.filter(r=>A[0][r[0]][0]===ac).map(r=>({gnd:r[6],mod:r[7],v:[0,r[9],r[10],r[11],r[12],r[13]]}));gndMod(dr,r=>r.v,'')}
+      else gndMod(rows,r=>r.v,'');
+      const em=ER.filter(r=>r.acao===ac);
+      if(em.length){const m=agg(em,r=>r.k,[r=>1,r=>r.emp,r=>r.liq,r=>r.pag,r=>r.rpp]);const info=new Map(em.map(r=>[r.k,r]));
+        let body=[...m].sort((a,b)=>b[1][1]-a[1][1]).map(([k,v])=>{const i=info.get(k);return [i.nome,i.ufa==='N/A'?i.tautor:i.ufa,i.partido,nf.format(v[0]),RN(v[1]),RN(v[3]),RN(v[4])]});const tot=body.length;if(tot>40)body=body.slice(0,40);
+        const te=em.reduce((a,r)=>[a[0]+r.emp,a[1]+r.pag],[0,0]);
+        Y=h3(doc,Y,`Emendas parlamentares na ação (${nf.format(em.length)} emendas, ${RN(te[0])} empenhados, ${RN(te[1])} pagos)${tot>40?` – 40 maiores autores de ${tot}`:''}`);
+        Y=tbl(doc,Y,['Autor','UF','Partido','Emendas','Empenhado','Pago','RP pagos'],body,{cs:numCols(3,6)})}
+      else Y=para(doc,Y,'Não há emendas parlamentares com execução nesta ação no exercício, segundo o Portal da Transparência.')});
+  }else{
+    const ins0=ins||{te:{},conv:{},cols_conv:[]};
+    const resumo=[];
+    rel.sel.forEach((s,si)=>{if(si>0){doc.addPage();pdfHeader(doc);Y=30}
+      const em=ER.filter(r=>r.k===s.k);const a=em[0]||{nome:s.lbl,tautor:'',ufa:'',partido:''};
+      const t=em.reduce((x,r)=>[x[0]+r.emp,x[1]+r.liq,x[2]+r.pag,x[3]+r.rpp],[0,0,0,0]);resumo.push([a.nome,nf.format(em.length),RN(t[0]),RN(t[2]),RN(t[3])]);
+      Y=h2(doc,Y,a.nome);
+      Y=kv(doc,Y,[['Tipo de autor',a.tautor||'–'],['UF',a.ufa||'–'],['Partido',a.partido||'–'],['Emendas com execução',nf.format(em.length)],['Empenhado',RN(t[0])],['Liquidado',RN(t[1])+' ('+PC(t[1],t[0])+' do empenhado)'],['Pago no exercício',RN(t[2])+' ('+PC(t[2],t[0])+' do empenhado)'],['Restos a pagar pagos depois',RN(t[3])]]);
+      Y=h3(doc,Y,'Emendas');
+      const body=em.sort((x,y2)=>y2.emp-x.emp).map(r=>[r.cod,r.tipo,r.acao+' – '+(d.em.acao[r.acao]||dA[r.acao]||''),r.loc,RN(r.emp),RN(r.pag),RN(r.rpp)]);
+      Y=tbl(doc,Y,['Emenda','Tipo','Ação','Localidade','Empenhado','Pago','RP pagos'],body,{fs:7,cs:Object.assign({0:{cellWidth:20},1:{cellWidth:24},2:{cellWidth:52}},numCols(4,6))});
+      // instrumentos
+      const teRows=[],teEmp=[];em.forEach(r=>(ins0.te[r.cod]||[]).forEach(p=>{const ne=p[7].reduce((s2,e)=>s2+e[4],0);teRows.push([r.cod,p[0],p[3]+' / '+p[4],p[2],RN(p[5]),RN(p[6]),RN(ne)]);p[7].forEach(e=>teEmp.push({gnd:e[2],mod:e[3],v:e[4]}))}));
+      const cvRows=[];em.forEach(r=>(ins0.conv[r.cod]||[]).forEach(c=>cvRows.push([r.cod,c[0]+' '+c[1],c[2],c[3],c[5],c[4]?'R$ '+c[4]:''])));
+      Y=h3(doc,Y,'Instrumentos de execução');
+      if(teRows.length)Y=tbl(doc,Y,['Emenda','Plano de ação','Beneficiário / UF','Situação','Custeio','Investimento','Empenhado (NE)'],teRows,{fs:7,cs:Object.assign({0:{cellWidth:20},2:{cellWidth:48}},numCols(4,6))});
+      if(cvRows.length)Y=tbl(doc,Y,['Emenda','Instrumento','Convenente','Objeto','Publicação','Valor'],cvRows,{fs:6.8,cs:{0:{cellWidth:20},3:{cellWidth:62},5:{halign:'right'}}});
+      if(!teRows.length&&!cvRows.length)Y=para(doc,Y,'Nenhum plano de ação de transferência especial ou convênio ligado a estas emendas foi encontrado nas bases do Transferegov e do Portal da Transparência. Emendas executadas diretamente pelo órgão ou por transferência fundo a fundo não têm instrumento nessas bases.');
+      // GND e MA
+      if(teEmp.length){const m=agg(teEmp,r=>r.gnd+'|'+r.mod,[r=>r.v]);const body2=[...m].map(([k,v])=>{const [g,mo]=k.split('|');return [g+' – '+(dG[g]||''),mo+' – '+(dM[mo]||dM[mo.padStart(2,'0')]||''),RN(v[0])]});
+        Y=h3(doc,Y,'Transferências especiais: empenhos por GND e modalidade (Transferegov)');Y=tbl(doc,Y,['GND','Modalidade','Empenhado'],body2,{cs:{2:{halign:'right'}}})}
+      const acs=new Set(em.map(r=>r.acao)),ufs=new Set(em.map(r=>r.ufd).filter(u=>u.length===2&&!['MU','RG','NA'].includes(u)));
+      const prog=LR.filter(r=>acs.has(r.acao)&&['6','7','8','9'].includes(r.rp)&&(!ufs.size||ufs.has(r.uf)||['NA','RG','OU','EX'].includes(r.uf)));
+      if(prog.length){Y=para(doc,Y,'Os quadros a seguir mostram a execução das programações de emendas (RP 6 a 9) nas ações e UFs onde estão as emendas do autor. O SIOP não identifica o autor, então os valores incluem emendas de outros parlamentares nas mesmas programações.',7.5);gndMod(prog,r=>r.v,'programações das emendas do autor')}
+    });
+    if(rel.sel.length>1){doc.addPage();pdfHeader(doc);Y=30;Y=h2(doc,Y,'Consolidado dos autores');Y=tbl(doc,Y,['Autor','Emendas','Empenhado','Pago','RP pagos'],resumo,{cs:numCols(1,4)})}
+  }
+  pdfFooters(doc);
+  const nome=`relatorio-${rel.modo}-${y}-${rel.sel.map(s=>s.k.split('|')[0]).join('-').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60)}.pdf`;
+  const buf=doc.output('arraybuffer');
+  if(DL)return DL.save({filename:nome,data:buf}).catch(()=>{});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+
 document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{st.view=b.dataset.v;try{location.hash=st.view}catch(e){}render()}));
 if(location.hash==='#em')st.view='em';
 window.addEventListener('resize',()=>Object.values(charts).forEach(c=>c.resize()));
@@ -591,6 +851,6 @@ new MutationObserver(rerender).observe(document.documentElement,{attributes:true
 fetch('data/meta.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(m=>{META=m;
   META.geo.features.forEach(f=>UFNOME[f.properties.name]=f.properties.nome);echarts.registerMap('BR',META.geo);
   const sel=$('#f-ano');sel.innerHTML=META.anos.slice().reverse().map(y=>`<option value="${y}">${y}${y===META.atual?' (em execução)':''}</option>`).join('');
-  sel.value=String(META.atual);sel.addEventListener('change',()=>loadYear(+sel.value));loadYear(META.atual)}).catch(err=>{$('#app').innerHTML=`<div class="loading">Não foi possível carregar os dados (${esc(err.message)}). Recarregue a página.</div>`});
+  sel.value=String(META.atual);sel.addEventListener('change',()=>loadYear(+sel.value));loadYear(META.atual);checkAlertas()}).catch(err=>{$('#app').innerHTML=`<div class="loading">Não foi possível carregar os dados (${esc(err.message)}). Recarregue a página.</div>`});
 })();
 </script>
