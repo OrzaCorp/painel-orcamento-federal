@@ -154,10 +154,10 @@ print('instrumentos KB', tam // 1024, 'TE', len(inst['te']), 'convênios/parceri
 
 def situacao(cod):
     # resumo curto do instrumento: muda quando a situação, o plano, os empenhos ou os convênios mudam
-    partes = [f"Plano {p[0]}: {p[2]}, {len(p[7])} empenho(s)" for p in inst['te'].get(cod, [])]
+    partes = [f"{p[0]} {p[2]} {len(p[7])}NE" for p in inst['te'].get(cod, [])]
     cv = inst['conv'].get(cod, [])
     if cv:
-        partes.append(f"{len(cv)} convênio(s)/parceria(s), R$ {sum(_num(c[4]) for c in cv):,.0f}".replace(',', '.'))
+        partes.append(f"{len(cv)} conv. R$ {sum(_num(c[4]) for c in cv):,.0f}".replace(',', '.'))
     return '; '.join(partes)
 
 def _num(x):

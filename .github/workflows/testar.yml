@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   testar:
@@ -34,9 +34,3 @@ jobs:
             raw/instrumentos.json
             raw/y/A*.json
           retention-days: 3
-      - name: (temporário) Publicar os dados do teste num ramo separado
-        run: |
-          mkdir /tmp/t && cp -r raw site /tmp/t/ && cd /tmp/t
-          git init -q -b dados-teste && git add -A
-          git -c user.name=teste -c user.email=teste@users.noreply.github.com commit -qm teste
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dados-teste

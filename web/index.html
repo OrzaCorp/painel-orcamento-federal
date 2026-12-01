@@ -170,6 +170,11 @@ dialog.dlg::backdrop{background:rgba(7,21,38,.55)}
   </div>
 </dialog>
 
+<dialog class="dlg" id="dlg-in" aria-labelledby="dlg-in-t">
+  <div class="dlg-h"><h2 id="dlg-in-t">Instrumentos da emenda</h2><button type="button" class="btn" data-close>Fechar</button></div>
+  <div class="dlg-b" id="in-b"></div>
+</dialog>
+
 <dialog class="dlg" id="dlg-rel" aria-labelledby="dlg-rel-t">
   <div class="dlg-h"><h2 id="dlg-rel-t">Relatório em PDF</h2><button type="button" class="btn" data-close>Fechar</button></div>
   <div class="dlg-b">
@@ -607,11 +612,11 @@ function renderEm(){
   if(dd==='autor'){const g=groupE('autorKey','autor');const info=new Map();E.R.forEach(r=>info.set(r.autorKey,r));rows=[...g].map(([k,v])=>({k,v,i:info.get(k)}));fk='autor';
     cols=[{t:'Autor',val:r=>r.i.nome,html:r=>`${esc(r.i.nome)}<span class="tag">${esc(r.i.tautor)}</span>`},{t:'UF',val:r=>r.i.ufa},{t:'Partido',val:r=>r.i.partido},...ecols.slice(1)]}
   else if(dd==='emenda'){rows=E.R.filter(r=>passE(r)).map(r=>({k:r.cod,v:{n:1,emp:r.emp,liq:r.liq,pag:r.pag,rpp:r.rpp},i:r}));fk=null;
-    cols=[{t:'Emenda',val:r=>r.k,xl:r=>r.k+' – '+r.i.nome+' ('+r.i.partido+') – ação '+r.i.acao+' – '+r.i.loc,html:r=>`<span class="code">${esc(r.k)}</span>${esc(r.i.nome)} <span class="tag">${esc(r.i.partido)}</span><br><span class="note">${esc(r.i.acao)} – ${esc(E.acao[r.i.acao]||'')} · ${esc(r.i.loc)}</span>`},{t:'Tipo',val:r=>r.i.tipo},...ecols.slice(2)]}
+    cols=[{t:'Emenda',val:r=>r.k,xl:r=>r.k+' – '+r.i.nome+' ('+r.i.partido+') – ação '+r.i.acao+' – '+r.i.loc,html:r=>`<span class="code">${esc(r.k)}</span>${esc(r.i.nome)} <span class="tag">${esc(r.i.partido)}</span><br><span class="note">${esc(r.i.acao)} – ${esc(E.acao[r.i.acao]||'')} · ${esc(r.i.loc)}</span>`},{t:'Tipo',val:r=>r.i.tipo},...ecols.slice(2)];$('#emw').title='Clique numa emenda para ver o plano de ação, o convênio ou a parceria'}
   else{const kk=dd;const g=groupE(kk,kk);rows=[...g].map(([k,v])=>({k,v}));fk=kk;const dn=kk==='acao'?E.acao:E.funcao;
     cols=[{t:kk==='acao'?'Ação':'Função',val:r=>r.k,html:r=>`<span class="code">${esc(r.k)}</span>${esc(dn[r.k]||'')}`},...ecols.slice(1)]}
   const s0={c:cols.findIndex(c=>c.t==='Empenhado'),d:-1};
-  const drawE=()=>{$('#emw').innerHTML=table('tem',cols,rows,{key:fk?(r=>r.k):null,limit:300,cls:r=>fk&&st.f[fk]===r.k?'sel':'',sort:s0});bindTable($('#emw'),'tem',cols,fk?(k=>toggleF(fk,k)):null,drawE,s0)};drawE();
+  const drawE=()=>{$('#emw').innerHTML=table('tem',cols,rows,{key:(fk||dd==='emenda')?(r=>r.k):null,limit:300,cls:r=>fk&&st.f[fk]===r.k?'sel':'',sort:s0});bindTable($('#emw'),'tem',cols,fk?(k=>toggleF(fk,k)):(dd==='emenda'?(k=>verInstr(k)):null),drawE,s0)};drawE();
   $('#esel').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){st.emDetail=b.dataset.d;render()}});
   renderSerieEm();
   // transferências especiais
@@ -690,6 +695,15 @@ $('#al-chips').addEventListener('click',e=>{const b=e.target.closest('[data-rm]'
 $('#al-visto').addEventListener('click',()=>{const cfg=lsGet();baseline(AL,cfg,cfg.autores);lsSet(cfg);drawAlertas()});
 document.querySelectorAll('dialog [data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 
+function verInstr(cod){const y=+String(cod).slice(0,4)||st.ano;const r=E.R.find(x=>x.cod===cod);const dl=$('#dlg-in');$('#in-b').innerHTML='<p class="instr">Carregando…</p>';dl.showModal();
+  instrData(y).then(ins=>{const te=ins.te[cod]||[],cv=ins.conv[cod]||[];
+    let h=r?`<div><b>${esc(r.nome)}</b> · emenda <span class="code">${esc(cod)}</span><br><span class="instr">${esc(r.tipo)} · ação ${esc(r.acao)} – ${esc(E.acao[r.acao]||'')} · ${esc(r.loc)}</span><br>Empenhado ${brl(r.emp)} · Pago ${brl(r.pag)}${r.rpp?` · RP pagos ${brl(r.rpp)}`:''}</div>`:'';
+    h+=te.map(p=>{const ne=p[7].reduce((s2,e)=>s2+e[4],0);return `<div class="chg"><div><b>Plano de ação ${esc(p[0])}</b> <span class="tag">${esc(p[2]||'')}</span></div><div>${esc(p[3]||'')} / ${esc(p[4]||'')}</div><div class="d">Custeio ${brl(p[5])} · Investimento ${brl(p[6])} · Empenhado ${brl(ne)} em ${p[7].length} nota(s) de empenho</div>${p[7].length?`<div class="d">${p[7].slice(0,8).map(e=>`${esc(e[0])} (${esc(e[1]||'')}) GND ${esc(e[2])} · MA ${esc(e[3])} · ${brl(e[4])}`).join('<br>')}</div>`:''}</div>`}).join('');
+    h+=cv.map(c=>`<div class="chg"><div><b>${esc(c[0])} ${esc(c[1])}</b>${c[5]?` <span class="tag">${esc(c[5])}</span>`:''}</div><div>${esc(c[2])}</div><div class="d">${esc(c[3])}</div>${c[4]?`<div>Valor R$ ${esc(c[4])}</div>`:''}</div>`).join('');
+    if(!te.length&&!cv.length)h+='<p class="instr">Nenhum plano de ação, convênio ou parceria ligado a esta emenda nas bases do Transferegov e do Portal da Transparência. Emendas executadas diretamente pelo órgão ou fundo a fundo não têm instrumento nessas bases.</p>';
+    h+=`<p class="instr">Fontes: Transferegov (transferências especiais) e Portal da Transparência (convênios e parcerias)${ins.data?', coletados em '+esc(ins.data):''}.</p>`;
+    $('#in-b').innerHTML=h})}
+
 /* ================= relatórios em PDF ================= */
 const rel={modo:'autor',sel:[]};
 let PDFLIB=null;
@@ -730,7 +744,7 @@ $('#rel-go').addEventListener('click',()=>{if(!rel.sel.length){$('#rel-st').text
   Promise.all([loadPdf(),anoData(y),acoesData(y),rel.modo==='autor'?instrData(y):null]).then(([_,d,ax,ins])=>gerarPdf(y,d,ax,ins))
    .then(()=>{$('#rel-st').textContent='Relatório gerado.'}).catch(e=>{$('#rel-st').textContent='Não foi possível gerar o relatório ('+e.message+').'}).finally(()=>{$('#rel-go').disabled=false})});
 
-const RN=v=>'R$ '+(Math.round(v)||0).toLocaleString('pt-BR');
+const RN=v=>'R$ '+(Math.round(v)||0).toLocaleString('pt-BR');const N0=v=>(Math.round(v)||0).toLocaleString('pt-BR');
 const PC=(a,b)=>b>0?(a/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'–';
 const NAVY=[19,55,92],DEEP=[11,40,74],TEAL=[44,167,170],RED=[180,31,31];
 function pdfDoc(titulo,sub){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});doc._t=titulo;doc._s=sub;return doc}
@@ -740,8 +754,8 @@ function pdfHeader(doc){const W=doc.internal.pageSize.getWidth();doc.setFillColo
 function pdfFooters(doc){const n=doc.getNumberOfPages(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
   for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...TEAL);doc.setLineWidth(.4);doc.line(10,H-13,W-10,H-13);doc.setFontSize(7);doc.setTextColor(90,108,128);
     doc.text('Orza Estudos e Assessoria · Cesar Lima',10,H-9);doc.text(`Fontes: SIOP (LOA), Portal da Transparência, Transferegov. Gerado em ${new Date().toLocaleDateString('pt-BR')}.`,10,H-5.5);doc.text(`Página ${i} de ${n}`,W-10,H-9,{align:'right'})}}
-function h2(doc,y,t){if(y>265){doc.addPage();pdfHeader(doc);y=30}doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...NAVY);doc.text(t,10,y);doc.setTextColor(0,0,0);doc.setFont('helvetica','normal');return y+3}
-function h3(doc,y,t){if(y>270){doc.addPage();pdfHeader(doc);y=30}doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...DEEP);doc.text(t,10,y+4);doc.setTextColor(0,0,0);doc.setFont('helvetica','normal');return y+6}
+function h2(doc,y,t){if(y>255){doc.addPage();pdfHeader(doc);y=30}doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...NAVY);const ls=doc.splitTextToSize(t,doc.internal.pageSize.getWidth()-20);doc.text(ls,10,y);doc.setTextColor(0,0,0);doc.setFont('helvetica','normal');return y+3+(ls.length-1)*5}
+function h3(doc,y,t){if(y>262){doc.addPage();pdfHeader(doc);y=30}doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...DEEP);const ls=doc.splitTextToSize(t,doc.internal.pageSize.getWidth()-20);doc.text(ls,10,y+4);doc.setTextColor(0,0,0);doc.setFont('helvetica','normal');return y+6+(ls.length-1)*4.2}
 function para(doc,y,t,sz=8.5){doc.setFontSize(sz);const W=doc.internal.pageSize.getWidth();const ls=doc.splitTextToSize(t,W-20);if(y+ls.length*4>280){doc.addPage();pdfHeader(doc);y=30}doc.text(ls,10,y+3);return y+ls.length*3.8+2}
 function tbl(doc,y,head,body,opt={}){doc.autoTable({startY:y,head:[head],body,margin:{top:28,left:10,right:10,bottom:18},theme:'grid',
   styles:{font:'helvetica',fontSize:opt.fs||7.5,cellPadding:1.4,lineColor:[216,224,233],lineWidth:.15,overflow:'linebreak'},headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold'},
@@ -760,9 +774,9 @@ function gerarPdf(y,d,ax,ins){
   const LR=d.loa.rows.map(r=>({acao:cA[r[ia]],orgao:cO[r[io]],gnd:cG[r[ig]],mod:cM[r[im]],rp:cR[r[ir]],uf:cU[r[iu]],fn:cF[r[ifn]],v:r.slice(7)}));
   const ER=d.em.rows.map(r=>{const a=d.em.autores[r[0]];return {k:a[0]+'|'+a[2]+'|'+a[1],nome:a[0],tautor:a[1],ufa:a[2],partido:a[3],tipo:d.em.tipos[r[1]],ufd:r[2],loc:d.em.locs[r[3]],acao:r[5],emp:r[6],liq:r[7],pag:r[8],rpi:r[9],rpp:r[10],cod:r[11]}});
   const gndMod=(rows,get,lbl)=>{[['GND',r=>r.gnd,dG],['Modalidade de aplicação',r=>r.mod,dM]].forEach(([t,f,dn])=>{
-      const m=agg(rows,f,[r=>get(r)[1],r=>get(r)[2],r=>get(r)[3],r=>get(r)[4],r=>get(r)[5]]);const body=[...m].filter(([k,v])=>v.some(x=>Math.abs(x)>=1)).sort((a,b)=>b[1][1]-a[1][1]).map(([k,v])=>[k+' – '+(dn[k]||''),RN(v[0]),RN(v[1]),RN(v[2]),RN(v[4]),PC(v[2],v[1]),PC(v[4],v[1])]);
-      const t0=[...m.values()].reduce((s,v)=>s.map((x,i)=>x+v[i]),[0,0,0,0,0]);body.push(['Total',RN(t0[0]),RN(t0[1]),RN(t0[2]),RN(t0[4]),PC(t0[2],t0[1]),PC(t0[4],t0[1])]);
-      Y=h3(doc,Y,`Execução por ${t}${lbl?' – '+lbl:''}`);Y=tbl(doc,Y,[t,'Dotação inicial','Dotação atual','Empenhado','Pago','% emp.','% pago'],body,{cs:numCols(1,6),bold:i=>i===body.length-1})})};
+      const m=agg(rows,f,[r=>get(r)[1],r=>get(r)[2],r=>get(r)[3],r=>get(r)[4],r=>get(r)[5]]);const body=[...m].filter(([k,v])=>v.some(x=>Math.abs(x)>=1)).sort((a,b)=>b[1][1]-a[1][1]).map(([k,v])=>[k+' – '+(dn[k]||''),N0(v[0]),N0(v[1]),N0(v[2]),N0(v[4]),PC(v[2],v[1]),PC(v[4],v[1])]);
+      const t0=[...m.values()].reduce((s,v)=>s.map((x,i)=>x+v[i]),[0,0,0,0,0]);body.push(['Total',N0(t0[0]),N0(t0[1]),N0(t0[2]),N0(t0[4]),PC(t0[2],t0[1]),PC(t0[4],t0[1])]);
+      Y=h3(doc,Y,`Execução por ${t}${lbl?' – '+lbl:''}`);Y=tbl(doc,Y,[t,'Dotação inicial (R$)','Dotação atual (R$)','Empenhado (R$)','Pago (R$)','% emp.','% pago'],body,{fs:7,cs:Object.assign(numCols(1,6),{0:{cellWidth:58},5:{cellWidth:13,halign:'right'},6:{cellWidth:13,halign:'right'}}),bold:i=>i===body.length-1})})};
 
   if(rel.modo==='acao'){
     const det=ax;const dcols=det?det.cols:null;

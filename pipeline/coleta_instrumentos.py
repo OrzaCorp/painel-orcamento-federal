@@ -88,10 +88,10 @@ def convenios():
         H = next(rd)
         print(f'Portal, colunas de {nome}:', H)
         hn = [norm(h) for h in H]
-        ic = pick(hn, r'codigo.*emenda')
-        cols = [pick(hn, r'numero.*(convenio|parceria|instrumento)', r'^numero'),
-                pick(hn, r'convenente', r'(organizacao|entidade|osc|parceir|favorecid|beneficiari)'),
-                pick(hn, r'objeto'), pick(hn, r'valor'), pick(hn, r'data')]
+        ic = pick(hn, r'codigo.*emenda', r'^emenda parlamentar$')
+        cols = [pick(hn, r'numero.*(convenio|parceria|instrumento)', r'codigo da parceria', r'^numero'),
+                pick(hn, r'convenente', r'beneficiari', r'(organizacao|entidade|favorecid)'),
+                pick(hn, r'objeto'), pick(hn, r'valor'), pick(hn, r'data', r'inicio'), pick(hn, r'situacao')]
         for r in rd:
             if ic is None or len(r) <= ic or not r[ic].strip():
                 continue
@@ -102,7 +102,7 @@ def convenios():
     if not conv:
         raise RuntimeError('pacote sem convênios nem parcerias')
     print(f'Portal: {n} convênios e parcerias ligados a {len(conv)} emendas')
-    return conv, ['Tipo', 'Número', 'Convenente', 'Objeto', 'Valor', 'Data de publicação']
+    return conv, ['Tipo', 'Número', 'Convenente', 'Objeto', 'Valor', 'Data', 'Situação']
 
 
 def main():
