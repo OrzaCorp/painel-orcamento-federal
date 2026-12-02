@@ -11,6 +11,9 @@ SITE = os.path.join(RAIZ, 'site') + '/'
 OUT = SITE + 'data/'
 os.makedirs(OUT, exist_ok=True)
 ANOS = sorted(int(f[1:5]) for f in os.listdir(R + 'y') if re.match(r'^Y\d{4}\.json$', f) and os.path.exists(R + f'y/E{f[1:5]}.json'))
+# projeto de lei (PLOA) do exercício seguinte: só valores propostos, sem execução e sem emendas
+PL = sorted(int(f[1:5]) for f in os.listdir(R + 'y') if re.match(r'^Y\d{4}\.json$', f) and int(f[1:5]) not in ANOS
+            and json.load(open(R + 'y/' + f, encoding='utf-8')).get('pl'))
 geo = json.load(open(encoding='utf-8', file=R + 'br_s2.json'))
 UFNOME = {f['properties']['name']: f['properties']['nome'] for f in geo['features']}
 UFS = sorted(UFNOME)
@@ -76,17 +79,18 @@ serie_loa = collections.defaultdict(lambda: [0]*6)
 serie_em = collections.defaultdict(lambda: [0, 0, 0, 0, 0])
 meta_anos = {}
 nao_id = collections.Counter()
-for ano in ANOS:
+for ano in ANOS + PL:
     y = json.load(open(encoding='utf-8', file=R + f'y/Y{ano}.json'))
+    ehpl = ano in PL
     dims = y['dims']; dic = y['dic']
     # descrições e códigos de UF
     ufcodes = [c for c, _ in dic[-1]]
     dic[-1] = [[c, UFNOME.get(c, UFX.get(c, c))] for c in ufcodes]
-    for r in y['rows']:
+    for r in ([] if ehpl else y['rows']):
         rp = dic[0][r[0]][0]; uf = dic[6][r[6]][0]
         a = serie_loa[(ano, rp, uf)]
         for i in range(6): a[i] += r[7 + i]
-    e = json.load(open(encoding='utf-8', file=R + f'y/E{ano}.json')); D = e['D']
+    e = {'D': [], 'rows': []} if ehpl else json.load(open(encoding='utf-8', file=R + f'y/E{ano}.json')); D = e['D']
     autores, aidx, rows = [], {}, []
     acao_desc = {}
     for r in e['rows']:
@@ -114,20 +118,20 @@ for ano in ANOS:
     for r in e['rows']: funcao.setdefault(r[7], D[r[8]])
     acoes = {c: d for c, d in dic[3]}
     for c, d in acao_desc.items(): acoes.setdefault(c, d)
-    out = {'ano': ano, 'base': y['lm'],
+    out = {'ano': ano, 'base': y['lm'], 'pl': ehpl, 'fonte': y.get('fonte'),
            'loa': {'dims': ['rp', 'orgao', 'funcao', 'acao', 'gnd', 'mod', 'uf'], 'dic': dic, 'rows': y['rows']},
            'em': {'autores': autores, 'tipos': tipos, 'locs': locs, 'rows': rows, 'funcao': funcao, 'acao': acoes}}
     s = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
     open(OUT + f'{ano}.json', 'w').write(s)
-    meta_anos[ano] = {'base': y['lm'], 'bytes': len(s)}
+    meta_anos[ano] = {'base': y['lm'], 'bytes': len(s), 'pl': ehpl}
     print(ano, 'loa', len(y['rows']), 'em', len(rows), 'KB', len(s) // 1024)
 
 pop = json.load(open(encoding='utf-8', file=R + 'pop_ibge.json'))
-for a in ANOS:  # exercício sem estimativa do IBGE: usa a mais recente
+for a in ANOS + PL:  # exercício sem estimativa do IBGE: usa a mais recente
     if str(a) not in pop:
         pop[str(a)] = pop[max(pop, key=int)]
 coleta = json.load(open(encoding='utf-8', file=R + 'coleta_portal.json')) if os.path.exists(R + 'coleta_portal.json') else {'data': '27/11/2026'}
-meta = {'pop': pop, 'anos': ANOS, 'atual': max(ANOS), 'portal': coleta['data'], 'anosInfo': meta_anos, 'geo': geo,
+meta = {'pop': pop, 'anos': ANOS, 'pl': PL, 'atual': max(ANOS), 'portal': coleta['data'], 'anosInfo': meta_anos, 'geo': geo,
         'serieLoa': [[k[0], k[1], k[2]] + [round(x) for x in v] for k, v in serie_loa.items()],
         'serieEm': [list(k) + [round(x) for x in v] for k, v in serie_em.items()]}
 s = json.dumps(meta, ensure_ascii=False, separators=(',', ':'))
@@ -185,11 +189,11 @@ print('alertas KB', len(s) // 1024, 'autores', len(alist))
 
 # ---------- detalhamento por ação (relatórios) ----------
 os.makedirs(OUT + 'acoes', exist_ok=True)
-for ano in ANOS:
+for ano in ANOS + PL:
     f = R + f'y/A{ano}.json'
     if os.path.exists(f):
         open(OUT + f'acoes/{ano}.json', 'w', encoding='utf-8').write(open(f, encoding='utf-8').read())
-meta['detalhe'] = [a for a in ANOS if os.path.exists(R + f'y/A{a}.json')]
+meta['detalhe'] = [a for a in ANOS + PL if os.path.exists(R + f'y/A{a}.json')]
 meta['instrumentos'] = inst['data']
 open(OUT + 'meta.json', 'w').write(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
 
@@ -199,4 +203,14 @@ open(SITE + 'index.html', 'w', encoding='utf-8').write(html)
 open(SITE + '.nojekyll', 'w').write('')
 for f in ('manifest.webmanifest', 'sw.js', 'icone-192.png', 'icone-512.png', 'icone-192-mask.png', 'icone-512-mask.png'):
     shutil.copy(os.path.join(RAIZ, 'web', f), SITE + f)
+
+# ---------- programas abertos no Transferegov (página programas.html) ----------
+if os.path.exists(R + 'programas/abertos.json'):
+    os.makedirs(OUT + 'programas', exist_ok=True)
+    for f in ('abertos.json', 'proponentes.json'):
+        if os.path.exists(R + 'programas/' + f):
+            open(OUT + 'programas/' + f, 'w', encoding='utf-8').write(open(R + 'programas/' + f, encoding='utf-8').read())
+    html = open(os.path.join(RAIZ, 'web', 'programas.html'), encoding='utf-8').read().replace('__LOGO__', logo)
+    open(SITE + 'programas.html', 'w', encoding='utf-8').write(html)
+    print('página de programas montada')
 print('site montado em', SITE, datetime.datetime.now(datetime.timezone.utc).isoformat())

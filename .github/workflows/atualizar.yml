@@ -41,6 +41,13 @@ jobs:
         continue-on-error: true
         run: python pipeline/coleta_siop.py ${{ github.event.inputs.anos }}
 
+      - name: Coletar o projeto de lei do exercício seguinte (PLOA, Congresso Nacional)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq mdbtools
+          python pipeline/coleta_ploa.py
+
       - name: Coletar emendas (Portal da Transparência)
         if: github.event_name != 'push'
         continue-on-error: true

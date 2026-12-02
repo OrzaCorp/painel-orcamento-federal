@@ -16,6 +16,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Instalar mdbtools (banco do PLOA)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mdbtools
+      - name: Coletar o projeto de lei do exercício seguinte (PLOA, Congresso Nacional)
+        run: python pipeline/coleta_ploa.py
       - name: Coletar o exercício corrente (SIOP)
         run: python pipeline/coleta_siop.py $(date +%Y)
       - name: Coletar as emendas do exercício corrente (Portal)
@@ -24,6 +28,8 @@ jobs:
         run: python pipeline/coleta_instrumentos.py
       - name: Coletar partidos (Câmara e Senado)
         run: python pipeline/coleta_parlamentares.py
+      - name: Coletar programas abertos (Transferegov)
+        run: python pipeline/coleta_programas.py
       - name: Montar o site
         run: python pipeline/montar.py
       - name: Guardar os dados coletados no teste
@@ -33,4 +39,5 @@ jobs:
           path: |
             raw/instrumentos.json
             raw/y/A*.json
+            raw/programas/
           retention-days: 3

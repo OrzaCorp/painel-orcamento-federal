@@ -121,13 +121,15 @@ footer{margin-top:18px;font-size:.78rem;color:var(--muted);border-top:1px solid 
 @media (max-width:600px){.map{height:330px}.ttl h1{font-size:1.3rem}.base{text-align:left}.filters{position:static}}
 /* ferramentas: alertas e relatórios */
 .tools{display:flex;gap:8px;align-items:flex-end}
-.tbtn{font:inherit;font-size:.88rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:6px;padding:7px 11px;cursor:pointer;position:relative}
+.tbtn{text-decoration:none;font:inherit;font-size:.88rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:6px;padding:7px 11px;cursor:pointer;position:relative}
 .tbtn[hidden]{display:none}
 .tbtn:hover{border-color:var(--teal)}
 .tbtn svg{width:16px;height:16px;flex:none}
 .badge{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;border-radius:999px;font-size:.7rem;min-width:18px;height:18px;padding:0 5px;display:flex;align-items:center;justify-content:center}
 .banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:10px;padding:10px 14px;border-radius:8px;background:var(--red-soft);border:1px solid var(--red);color:var(--ink)}
 .banner b{color:var(--red)}
+.pl-banner{background:var(--teal-soft);border-color:var(--teal);margin:0 0 12px}
+.pl-banner b{color:var(--navy)}
 dialog.dlg{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
 dialog.dlg::backdrop{background:rgba(7,21,38,.55)}
 .dlg-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
@@ -159,6 +161,7 @@ dialog.dlg::backdrop{background:rgba(7,21,38,.55)}
     <button type="button" class="tbtn" id="btn-alertas" title="Acompanhar as emendas de autores escolhidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas<span class="badge" id="al-badge" hidden></span></button>
     <button type="button" class="tbtn" id="btn-instalar" hidden title="Instalar o painel como aplicativo neste computador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Instalar app</button>
     <button type="button" class="tbtn" id="btn-rel" title="Gerar relatório em PDF por autor ou por ação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 18h4"/></svg>Relatório PDF</button>
+    <a class="tbtn" id="btn-prog" href="programas.html" title="Programas do Transferegov abertos para receber propostas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>Programas abertos</a>
   </div>
   <div class="base" id="base"></div>
 </header>
@@ -208,7 +211,7 @@ dialog.dlg::backdrop{background:rgba(7,21,38,.55)}
 <div id="app"><div class="loading">Carregando os dados…</div></div>
 
 <footer>
-  <span><b>Fontes:</b> SIOP – Dados Abertos da Despesa da LOA (Ministério do Planejamento e Orçamento); Portal da Transparência – Emendas Parlamentares (CGU); Dados Abertos da Câmara dos Deputados e do Senado Federal (partido do autor).</span>
+  <span><b>Fontes:</b> SIOP – Dados Abertos da Despesa da LOA (Ministério do Planejamento e Orçamento); Portal da Transparência – Emendas Parlamentares (CGU); Dados Abertos da Câmara dos Deputados e do Senado Federal (partido do autor); Banco de Dados do Projeto de Lei Orçamentária (Comissão Mista de Orçamento, Congresso Nacional), para o exercício em projeto de lei.</span>
   <span>Valores em R$ correntes. A UF da execução vem do localizador de gasto (subtítulo); programações nacionais, multirregionais e no exterior aparecem separadas do mapa. Partido conforme o cadastro atual da Casa legislativa.</span>
   <span>Orza Estudos e Assessoria · Cesar Lima</span>
 </footer>
@@ -237,7 +240,7 @@ const UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA'
 const BUCKET={NA:'Nacional',RG:'Multirregional',EX:'Exterior',OU:'Outros localizadores',MU:'Múltiplas localidades'};
 
 let D,L,E,META,UFNOME={};const CACHE={};
-const st={ano:2026,view:'exec',f:{uf:null,rp:null,orgao:null,funcao:null,acao:null,gnd:null,mod:null,partido:null,autor:null,tipo:null},
+const st={ano:2026,view:'exec',plMap:'val',plDetail:'orgao',f:{uf:null,rp:null,orgao:null,funcao:null,acao:null,gnd:null,mod:null,partido:null,autor:null,tipo:null},
   mapMetric:'pago',alLim:30,alMin:1e7,alMinE:1e6,emMapMetric:'pago',emUfMode:'dest',detail:'orgao',emDetail:'autor',sort:{}};
 // quais filtros valem para cada base
 const APPLY={loa:['uf','rp','orgao','funcao','acao','gnd','mod'],em:['uf','funcao','acao','partido','autor','tipo']};
@@ -249,8 +252,9 @@ function setData(data){
   L.R=L.rows.map(r=>({rp:C.rp[r[0]],orgao:C.orgao[r[1]],funcao:C.funcao[r[2]],acao:C.acao[r[3]],gnd:C.gnd[r[4]],mod:C.mod[r[5]],uf:C.uf[r[6]],v:r.slice(7)}));
   E.R=E.rows.map(r=>{const a=E.autores[r[0]];return {nome:a[0],tautor:a[1],ufa:a[2],partido:a[3],autorKey:a[0]+' ('+(a[2]==='N/A'?a[1]:a[2])+')',tipo:E.tipos[r[1]],ufd:r[2],loc:E.locs[r[3]],funcao:r[4],acao:r[5],emp:r[6],liq:r[7],pag:r[8],rpi:r[9],rpp:r[10],cod:r[11]}});
   const lm=new Date(D.base);
-  $('#base').innerHTML=`<span>Exercício <b>${D.ano}</b> · execução SIOP de <b>${esc(lm.toLocaleDateString('pt-BR'))}</b></span><span>Emendas (Portal da Transparência): <b>${esc(META.portal)}</b></span>`;
-  $('#h1').textContent='Painel do Orçamento Federal '+D.ano;
+  $('#base').innerHTML=D.pl?`<span>Exercício <b>${D.ano} PL</b> · Projeto de Lei Orçamentária, banco de dados do Congresso Nacional de <b>${esc(lm.toLocaleDateString('pt-BR'))}</b></span><span>Valores propostos, sem execução</span>`
+    :`<span>Exercício <b>${D.ano}</b> · execução SIOP de <b>${esc(lm.toLocaleDateString('pt-BR'))}</b></span><span>Emendas (Portal da Transparência): <b>${esc(META.portal)}</b></span>`;
+  $('#h1').textContent='Painel do Orçamento Federal '+anoLbl(D.ano);
   buildFilters();render();
 }
 function loadYear(y){
@@ -346,7 +350,7 @@ function exportTable(id,nome,btn){
   const T=TABLES[id];if(!T||typeof XLSX==='undefined'){btn.textContent='Excel indisponível';return}
   const head=T.cols.map(c=>c.t.replace(/<[^>]+>/g,''));
   const body=T.rows.map(r=>T.cols.map(c=>{const v=c.xl?c.xl(r):c.val(r);return typeof v==='number'?Math.round(v*100)/100:String(v??'')}));
-  const ws=XLSX.utils.aoa_to_sheet([[`Painel do Orçamento Federal ${D.ano} – ${nome}`],[`Fontes: SIOP (LOA) e Portal da Transparência (emendas). Filtros: ${Object.entries(st.f).filter(([k,v])=>v!=null).map(([k,v])=>((FDEF.find(f=>f.k===k)||{}).t||k)+': '+v).join('; ')||'nenhum'}`],[],head,...body]);
+  const ws=XLSX.utils.aoa_to_sheet([[`Painel do Orçamento Federal ${anoLbl(D.ano)} – ${nome}`],[`Fontes: ${D.pl?'Banco de Dados do Projeto de Lei Orçamentária (Congresso Nacional); valores propostos, sem execução':'SIOP (LOA) e Portal da Transparência (emendas)'}. Filtros: ${Object.entries(st.f).filter(([k,v])=>v!=null).map(([k,v])=>((FDEF.find(f=>f.k===k)||{}).t||k)+': '+v).join('; ')||'nenhum'}`],[],head,...body]);
   ws['!cols']=head.map((h,i)=>({wch:i===0?50:16}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Dados');
   const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
@@ -396,6 +400,7 @@ function mapChart(el,key,values,metricLbl,kind,onClick){
 function render(){
   syncFilters();
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===st.view)));
+  if(isPL()){st.view==='exec'?renderPL():renderPLEm();return}
   if(st.view==='exec')renderExec();else renderEm();
 }
 function kpiBox(l,v,s,p){return `<div class="kpi"><span class="l">${l}</span><span class="v">${v}</span>${s?`<span class="s">${s}</span>`:''}${p!=null?`<div class="bar"><i style="width:${Math.min(100,p).toFixed(1)}%"></i></div>`:''}</div>`}
@@ -517,6 +522,98 @@ function renderExec(){
   $('#al-lim').addEventListener('change',e=>{st.alLim=+e.target.value;render()});
   $('#al-min').addEventListener('change',e=>{st.alMin=+e.target.value;render()});
   $('#dsel').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){st.detail=b.dataset.d;render()}});
+}
+
+/* ---------------- exercício em projeto de lei (PLOA): só valores propostos ---------------- */
+const isPL=()=>!!(D&&D.pl);
+const anoLbl=y=>(META.pl||[]).includes(+y)?y+' PL':String(y);
+function plNota(){return `<div class="banner pl-banner" role="note"><b>Projeto de Lei Orçamentária ${D.ano}.</b> Valores propostos pelo Executivo para os orçamentos fiscal e da seguridade social, ainda sem execução. As emendas parlamentares entram durante a tramitação no Congresso e aparecem aqui quando a lei for publicada.</div>`}
+function plDetA(dim){
+  // programa e localizador vêm do detalhamento por ação (UO, programa, localizador)
+  const ax=ACX[D.ano];if(!ax)return null;
+  const C=ax.dic,f=st.f,m=new Map();
+  for(const r of ax.rows){
+    const acao=C[0][r[0]][0],uo=C[1][r[1]][0],org=uo.slice(0,2)+'000',uf=r[8],rp=String(r[5]),gnd=String(r[6]),mod=String(r[7]);
+    if(f.uf&&uf!==f.uf)continue;if(f.rp&&!f.rp.split(',').includes(rp))continue;
+    if(f.acao&&acao!==f.acao)continue;if(f.gnd&&gnd!==f.gnd)continue;if(f.mod&&mod!==f.mod)continue;if(f.orgao&&org!==f.orgao)continue;
+    const k=dim==='programa'?C[2][r[2]][0]:uo+'|'+acao+'|'+C[3][r[3]][0]+'|'+C[3][r[3]][1];
+    const n=dim==='programa'?C[2][r[2]][1]:[uo,C[1][r[1]][1],acao,C[0][r[0]][1],C[3][r[3]][0],C[3][r[3]][1]];
+    let a=m.get(k);if(!a){a={k,n,v:0,acoes:new Set()};m.set(k,a)}a.v+=r[10];a.acoes.add(acao);
+  }
+  return [...m.values()];
+}
+function renderPL(){
+  const app=$('#app');
+  const tot=[0,0,0,0,0,0];for(const r of L.R)if(passL(r))for(let i=0;i<6;i++)tot[i]+=r.v[i];
+  const gr=groupL('rp','rp');const vrp=k=>k.split(',').reduce((s,x)=>s+((gr.get(x)||[0,0,0])[2]),0);
+  const nAc=new Set(L.R.filter(r=>passL(r)).map(r=>r.acao)).size;
+  const POP=META.pop[D.ano]||META.pop[META.atual];
+  if(!['val','pc'].includes(st.plMap))st.plMap='val';
+  app.innerHTML=`<section class="view">${plNota()}
+  <div class="kpis">
+    ${kpiBox('Valor proposto no PL',brl(tot[2]),nf.format(nAc)+' ações')}
+    ${kpiBox('Obrigatórias (RP 1)',brl(vrp('1')),pfmt(pct(vrp('1'),tot[2]))+' do total',pct(vrp('1'),tot[2]))}
+    ${kpiBox('Discricionárias (RP 2 e 3)',brl(vrp('2,3')),pfmt(pct(vrp('2,3'),tot[2]))+' do total',pct(vrp('2,3'),tot[2]))}
+    ${kpiBox('Financeiras (RP 0)',brl(vrp('0')),pfmt(pct(vrp('0'),tot[2]))+' do total',pct(vrp('0'),tot[2]))}
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <div class="ph"><h2>Valor proposto por UF</h2><div class="seg" id="mm">${[['val','Valor'],['pc','Por hab.']].map(([k,t])=>`<button type="button" data-m="${k}" aria-pressed="${st.plMap===k}">${t}</button>`).join('')}</div></div>
+      <div class="map" id="map1" role="img" aria-label="Mapa do Brasil com o valor proposto por UF"></div>
+      <div class="buckets" id="bk1"></div>
+      <p class="note">Valores fora do mapa: programações de localizador nacional, multirregional ou no exterior. Por habitante: população ${esc(POP.fonte)}.</p>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Segregação por natureza da despesa</h2><span class="ctl"><span class="hint">Clique numa linha para filtrar</span>${xlBtn('tseg','Segregação por natureza')}</span></div>
+      <div class="tw" id="segw"></div>
+      <p class="note">No projeto de lei não há RP 6 a 9: as emendas parlamentares são apresentadas e aprovadas durante a tramitação.</p>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph"><h2>Detalhamento</h2>${xlBtn('tdet','PL '+D.ano+' por '+st.plDetail)}<div class="seg" id="dsel">${[['orgao','Órgão'],['programa','Programa'],['acao','Ação'],['loc','UO e localizador'],['funcao','Função'],['gnd','GND'],['mod','Modalidade'],['rp','Resultado primário'],['uf','UF']].map(([k,t])=>`<button type="button" data-d="${k}" aria-pressed="${st.plDetail===k}">${t}</button>`).join('')}</div></div>
+    <div class="tw" id="detw"></div>
+    <p class="note" id="detn"></p>
+  </div></section>`;
+  // mapa
+  const gu=groupL('uf','uf');const mv={};
+  for(const u of UFS){const a=gu.get(u)||[0,0,0];mv[u]=st.plMap==='pc'?a[2]/POP.uf[u]:a[2]}
+  mapChart($('#map1'),'map1',mv,st.plMap==='pc'?'Proposto por habitante':'Valor proposto',st.plMap==='pc'?'pc':'brl',u=>toggleF('uf',u));
+  $('#mm').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){st.plMap=b.dataset.m;render()}});
+  $('#bk1').innerHTML=['NA','RG','EX','OU'].map(k=>{const a=gu.get(k)||[0,0,0];return a[2]?`<button type="button" class="bucket" data-u="${k}" aria-pressed="${st.f.uf===k}">${BUCKET[k]}: <b>${brl(a[2])}</b></button>`:''}).join('');
+  $('#bk1').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b)toggleF('uf',b.dataset.u)});
+  // segregação
+  const segRows=[];
+  CLSORD.forEach(c=>{const rps=Object.keys(RPCLS).filter(k=>RPCLS[k]===c);let v=0;const subs=[];
+    rps.forEach(rp=>{const x=gr.get(rp);if(x){subs.push({k:rp,n:RPCURTO[rp],v:x[2]});v+=x[2]}});
+    if(!subs.length)return;segRows.push({k:rps.join(','),n:c,v,grp:1});if(subs.length>1)subs.forEach(s=>segRows.push({...s,sub:1}));else segRows[segRows.length-1].n=c+' · '+subs[0].n.split(' – ')[0]});
+  const ts=segRows.filter(r=>r.grp).reduce((s,r)=>s+r.v,0);
+  const segCols=[{t:'Natureza',val:r=>r.n},{t:'Valor proposto',val:r=>r.v,html:r=>brl(r.v)},{t:'% do total',val:r=>pct(r.v,ts),html:r=>pfmt(pct(r.v,ts))}];
+  $('#segw').innerHTML=table('tseg',segCols,segRows,{nosort:1,key:r=>r.k,cls:r=>(r.grp?'grp':'sub')+(st.f.rp===r.k?' sel':''),total:`<td>Total</td><td>${brl(ts)}</td><td>100%</td>`});
+  bindTable($('#segw'),'tseg',segCols,k=>toggleF('rp',k),render);
+  // detalhamento
+  const d=st.plDetail;
+  const draw=(rows,cols,fk,note)=>{const tt=rows.reduce((s,r)=>s+r.v,0);
+    const all=[...cols,{t:'Valor proposto',val:r=>r.v,html:r=>brl(r.v),def:1},{t:'% do total',val:r=>pct(r.v,tt),html:r=>pfmt(pct(r.v,tt))}];
+    const go=()=>{$('#detw').innerHTML=table('tdet',all,rows,{key:r=>r.k,limit:300,cls:r=>fk&&st.f[fk]===r.k?'sel':'',sort:{c:cols.length,d:-1},
+      total:`<td>Total (${nf.format(rows.length)})</td>${cols.slice(1).map(()=>'<td></td>').join('')}<td>${brl(tt)}</td><td>100%</td>`});
+      bindTable($('#detw'),'tdet',all,fk?k=>toggleF(fk,k):null,go,{c:cols.length,d:-1})};
+    go();$('#detn').textContent=note||''};
+  if(d==='programa'||d==='loc'){
+    $('#detw').innerHTML='<div class="loading">Carregando programas e localizadores…</div>';
+    acoesData(D.ano).then(()=>{if(st.plDetail!==d||!isPL())return;const rows=plDetA(d);
+      if(!rows){$('#detw').innerHTML='<p class="note">Detalhamento não disponível.</p>';return}
+      const nt='Responde aos filtros de UF, resultado primário, órgão, ação, GND e modalidade. O filtro de função não se aplica a esta tabela.';
+      if(d==='programa')draw(rows,[{t:'Programa',val:r=>r.k+' '+r.n,html:r=>`<span class="code">${esc(r.k)}</span>${esc(r.n)}`},{t:'Ações',val:r=>r.acoes.size,html:r=>nf.format(r.acoes.size)}],null,nt);
+      else draw(rows,[{t:'Unidade orçamentária',val:r=>r.n[0]+' '+r.n[1],html:r=>`<span class="code">${esc(r.n[0])}</span>${esc(r.n[1])}`},{t:'Ação',val:r=>r.n[2]+' '+r.n[3],html:r=>`<span class="code">${esc(r.n[2])}</span>${esc(r.n[3])}`},{t:'Localizador',val:r=>r.n[4]+' '+r.n[5],html:r=>`<span class="code">${esc(r.n[4])}</span>${esc(r.n[5])}`}],null,nt)});
+  }else{
+    const dn={orgao:L.desc.orgao,funcao:L.desc.funcao,acao:L.desc.acao,gnd:L.desc.gnd,mod:L.desc.mod,rp:RPCURTO,uf:Object.assign({},UFNOME,BUCKET)};
+    const rows=[...groupL(d,d)].map(([k,v])=>({k,v:v[2]}));
+    draw(rows,[{t:{orgao:'Órgão',funcao:'Função',acao:'Ação',gnd:'GND',mod:'Modalidade de aplicação',rp:'Resultado primário',uf:'UF / localização'}[d],val:r=>r.k+' '+(dn[d][r.k]||''),html:r=>d==='rp'?esc(dn[d][r.k]||r.k):`<span class="code">${esc(r.k)}</span>${esc(dn[d][r.k]||'')}`}],d,'Clique numa linha para filtrar.');
+  }
+  $('#dsel').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){st.plDetail=b.dataset.d;render()}});
+}
+function renderPLEm(){
+  $('#app').innerHTML=`<section class="view">${plNota()}<div class="panel"><p>O projeto de lei de ${D.ano} ainda não tem emendas parlamentares. Para consultar as emendas, escolha um exercício já aprovado no seletor de ano.</p></div></section>`;
 }
 
 function renderEm(){
@@ -736,7 +833,7 @@ function relAdd(){const v=$('#rel-in').value.trim();if(!v||!rel.opts)return;cons
   let o=rel.opts.find(x=>x.lbl===v)||rel.opts.find(x=>x.k.toLowerCase()===q)||rel.opts.find(x=>x.lbl.toLowerCase().includes(q));
   if(!o){$('#rel-st').textContent='Não encontrado. Escolha um item da lista.';return}
   if(!rel.sel.some(x=>x.k===o.k))rel.sel.push(o);$('#rel-in').value='';$('#rel-st').textContent='';relOptions()}
-$('#btn-rel').addEventListener('click',()=>{const s=$('#rel-ano');s.innerHTML=META.anos.slice().reverse().map(y=>`<option value="${y}">${y}</option>`).join('');s.value=String(st.ano);
+$('#btn-rel').addEventListener('click',()=>{const s=$('#rel-ano');s.innerHTML=(META.pl||[]).concat(META.anos.slice().reverse()).map(y=>`<option value="${y}">${anoLbl(y)}</option>`).join('');s.value=String(st.ano);
   if(!rel.sel.length){if(rel.modo==='acao'&&st.f.acao)rel.sel=[{k:st.f.acao,lbl:st.f.acao+' – '+(L.desc.acao[st.f.acao]||E.acao[st.f.acao]||'')}]}
   relOptions();$('#dlg-rel').showModal()});
 $('#rel-ano').addEventListener('change',()=>{rel.sel=[];relOptions()});
@@ -759,7 +856,7 @@ function pdfHeader(doc){const W=doc.internal.pageSize.getWidth();doc.setFillColo
   doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(doc._t,50,11);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(doc._s,50,17);doc.setTextColor(0,0,0)}
 function pdfFooters(doc){const n=doc.getNumberOfPages(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
   for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...TEAL);doc.setLineWidth(.4);doc.line(10,H-13,W-10,H-13);doc.setFontSize(7);doc.setTextColor(90,108,128);
-    doc.text('Orza Estudos e Assessoria · Cesar Lima',10,H-9);doc.text(`Fontes: SIOP (LOA), Portal da Transparência, Transferegov. Gerado em ${new Date().toLocaleDateString('pt-BR')}.`,10,H-5.5);doc.text(`Página ${i} de ${n}`,W-10,H-9,{align:'right'})}}
+    doc.text('Orza Estudos e Assessoria · Cesar Lima',10,H-9);doc.text(`Fontes: SIOP (LOA), Portal da Transparência, Transferegov, Congresso Nacional (PLOA). Gerado em ${new Date().toLocaleDateString('pt-BR')}.`,10,H-5.5);doc.text(`Página ${i} de ${n}`,W-10,H-9,{align:'right'})}}
 function h2(doc,y,t){if(y>255){doc.addPage();pdfHeader(doc);y=30}doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...NAVY);const ls=doc.splitTextToSize(t,doc.internal.pageSize.getWidth()-20);doc.text(ls,10,y);doc.setTextColor(0,0,0);doc.setFont('helvetica','normal');return y+3+(ls.length-1)*5}
 function h3(doc,y,t){if(y>262){doc.addPage();pdfHeader(doc);y=30}doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...DEEP);const ls=doc.splitTextToSize(t,doc.internal.pageSize.getWidth()-20);doc.text(ls,10,y+4);doc.setTextColor(0,0,0);doc.setFont('helvetica','normal');return y+6+(ls.length-1)*4.2}
 function para(doc,y,t,sz=8.5){doc.setFontSize(sz);const W=doc.internal.pageSize.getWidth();const ls=doc.splitTextToSize(t,W-20);if(y+ls.length*4>280){doc.addPage();pdfHeader(doc);y=30}doc.text(ls,10,y+3);return y+ls.length*3.8+2}
@@ -772,8 +869,9 @@ function kv(doc,y,pairs){const body=pairs.map(([k,v])=>[k,v]);return tbl(doc,y,[
 function agg(rows,key,vi){const m=new Map();rows.forEach(r=>{const k=key(r);let a=m.get(k);if(!a){a=new Array(vi.length).fill(0);m.set(k,a)}vi.forEach((f,j)=>a[j]+=f(r))});return m}
 
 function gerarPdf(y,d,ax,ins){
-  const doc=pdfDoc(rel.modo==='autor'?'Relatório de emendas por autor':'Relatório de execução por ação orçamentária',`Exercício ${y} · ${rel.sel.length} ${rel.modo==='autor'?(rel.sel.length>1?'autores':'autor'):(rel.sel.length>1?'ações':'ação')} · SIOP de ${new Date(d.base).toLocaleDateString('pt-BR')} · Portal de ${META.portal}`);
+  const doc=pdfDoc(rel.modo==='autor'?'Relatório de emendas por autor':'Relatório de execução por ação orçamentária',`Exercício ${anoLbl(y)} · ${rel.sel.length} ${rel.modo==='autor'?(rel.sel.length>1?'autores':'autor'):(rel.sel.length>1?'ações':'ação')} · ${d.pl?'projeto de lei, banco do Congresso Nacional de '+new Date(d.base).toLocaleDateString('pt-BR'):'SIOP de '+new Date(d.base).toLocaleDateString('pt-BR')+' · Portal de '+META.portal}`);
   pdfHeader(doc);let Y=30;
+  if(d.pl)Y=para(doc,Y,'Projeto de Lei Orçamentária: as colunas de dotação trazem o valor proposto pelo Executivo. Ainda não há execução nem emendas parlamentares.')+5;
   const C=d.loa.dims,dic=d.loa.dic,code=i=>dic[i].map(x=>x[0]);const desc=i=>Object.fromEntries(dic[i]);
   const ia=C.indexOf('acao'),io=C.indexOf('orgao'),ig=C.indexOf('gnd'),im=C.indexOf('mod'),ir=C.indexOf('rp'),iu=C.indexOf('uf'),ifn=C.indexOf('funcao');
   const cA=code(ia),cO=code(io),cG=code(ig),cM=code(im),cR=code(ir),cU=code(iu),cF=code(ifn),dA=desc(ia),dO=desc(io),dG=desc(ig),dM=desc(im),dF=desc(ifn);
@@ -856,7 +954,7 @@ new MutationObserver(rerender).observe(document.documentElement,{attributes:true
 
 fetch('data/meta.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(m=>{META=m;
   META.geo.features.forEach(f=>UFNOME[f.properties.name]=f.properties.nome);echarts.registerMap('BR',META.geo);
-  const sel=$('#f-ano');sel.innerHTML=META.anos.slice().reverse().map(y=>`<option value="${y}">${y}${y===META.atual?' (em execução)':''}</option>`).join('');
+  const sel=$('#f-ano');sel.innerHTML=(META.pl||[]).slice().reverse().map(y=>`<option value="${y}">${y} PL (projeto de lei)</option>`).join('')+META.anos.slice().reverse().map(y=>`<option value="${y}">${y}${y===META.atual?' (em execução)':''}</option>`).join('');
   sel.value=String(META.atual);sel.addEventListener('change',()=>loadYear(+sel.value));loadYear(META.atual);checkAlertas()}).catch(err=>{$('#app').innerHTML=`<div class="loading">Não foi possível carregar os dados (${esc(err.message)}). Recarregue a página.</div>`});
 })();
 </script>

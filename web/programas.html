@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Programas Abertos – Transferegov</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
+<style>
+/* Layout: cabeçalho institucional, resumo (KPIs), filtros fixos, lista agrupada por ministério */
+:root{
+  --bg:#F2F5F8; --surface:#FFFFFF; --surface-2:#F7F9FB; --ink:#0B284A; --muted:#5B6C80; --line:#D8E0E9;
+  --navy:#13375C; --deep:#0B284A; --teal:#2CA7AA; --teal-soft:#E2F3F3; --red:#B41F1F; --red-soft:#F8E6E6;
+  --amber:#9A6412; --amber-soft:#FBF0DC; --ok:#2A8C5A; --ok-soft:#E3F3EA;
+  --font:Calibri,Carlito,"Segoe UI",Arial,sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#071526; --surface:#0E2139; --surface-2:#122945; --ink:#E5EDF5; --muted:#9DB0C4; --line:#21385A;
+  --navy:#7FB0E0; --deep:#CFE1F2; --teal:#3EC4C7; --teal-soft:#123A45; --red:#E36A68; --red-soft:#3A1C24;
+  --amber:#E0A84A; --amber-soft:#3A2E17; --ok:#55C08A; --ok-soft:#163626; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#071526; --surface:#0E2139; --surface-2:#122945; --ink:#E5EDF5; --muted:#9DB0C4; --line:#21385A;
+  --navy:#7FB0E0; --deep:#CFE1F2; --teal:#3EC4C7; --teal-soft:#123A45; --red:#E36A68; --red-soft:#3A1C24;
+  --amber:#E0A84A; --amber-soft:#3A2E17; --ok:#55C08A; --ok-soft:#163626; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg);margin:0}
+body{color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.4;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:32px}
+.wrap{max-width:1280px;margin:0 auto}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-block:18px 14px;border-bottom:3px solid var(--deep)}
+.logo{background:#fff;border-radius:6px;padding:4px 8px;display:flex}
+.logo img{height:46px;width:auto;display:block}
+.ttl{flex:1 1 360px;min-width:0}
+.ttl h1{margin:0;font-size:1.6rem;line-height:1.15;color:var(--deep);text-wrap:balance}
+.ttl p{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+.base{display:flex;flex-direction:column;gap:2px;font-size:.82rem;color:var(--muted);text-align:right}
+.base b{color:var(--ink)}
+.tbtn{text-decoration:none;font:inherit;font-size:.88rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:6px;padding:7px 11px;cursor:pointer}
+.tbtn:hover{border-color:var(--teal)}
+.tbtn svg{width:16px;height:16px;flex:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--red-soft);border:1px solid var(--red)}
+.banner b{color:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.kpi:hover{border-color:var(--teal)}
+.kpi .l{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.kpi .v{font-size:1.5rem;font-weight:700;color:var(--deep);font-variant-numeric:tabular-nums}
+.kpi .s{font-size:.8rem;color:var(--muted)}
+.filters{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-top:14px;
+  padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 10px}
+.f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.f label,.f .lb{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.f select,.f input{font:inherit;font-size:.9rem;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;min-width:0}
+.f.on select,.f.on input{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+.acesso{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.tg{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;background:var(--surface-2);user-select:none}
+.tg input{margin:0;accent-color:var(--teal)}
+.tg:has(input:checked){border-color:var(--teal);background:var(--teal-soft)}
+.sep{color:var(--muted);font-size:.8rem}
+.ctl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+.btn{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+.btn:hover{border-color:var(--teal)}
+.btn.pri{background:var(--navy);color:var(--surface);border-color:var(--navy);font-weight:700}
+main{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+details.org{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+details.org>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 14px;font-weight:700;color:var(--deep);font-size:1.02rem}
+details.org>summary::-webkit-details-marker{display:none}
+details.org>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;flex:none}
+details.org[open]>summary::before{transform:rotate(45deg)}
+details.org>summary .n{margin-left:auto;font-size:.85rem;color:var(--muted);font-weight:400;white-space:nowrap}
+details.org>summary .nm{flex:1;min-width:0}
+.progs{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.prog{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.prog:last-child{border-bottom:none}
+.prog .h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.prog .cod{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;font-weight:700}
+.prog .nome{font-weight:700;flex:1 1 380px;min-width:0}
+.janelas{display:flex;flex-wrap:wrap;gap:6px}
+.jan{display:inline-flex;gap:6px;align-items:center;border-radius:6px;padding:2px 8px;font-size:.82rem;border:1px solid var(--line)}
+.jan.vol{background:var(--ok-soft);border-color:var(--ok)}
+.jan.emenda{background:var(--teal-soft);border-color:var(--teal)}
+.jan.esp{background:var(--amber-soft);border-color:var(--amber)}
+.jan.fut{opacity:.8;border-style:dashed}
+.jan b{font-weight:700}
+.prazo{font-weight:700;font-variant-numeric:tabular-nums}
+.prazo.urg{color:var(--red)}
+.apto{border-radius:999px;font-size:.72rem;font-weight:700;padding:1px 8px}
+.apto.s{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok)}
+.apto.n{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.novo{background:var(--red);color:#fff;border-radius:999px;font-size:.7rem;font-weight:700;padding:1px 8px;letter-spacing:.04em;text-transform:uppercase}
+.det{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.84rem;color:var(--muted)}
+.det b{color:var(--ink);font-weight:700}
+.hab{font:inherit;font-size:.82rem;border:none;background:none;color:var(--navy);text-decoration:underline;cursor:pointer;padding:0}
+.hablist{border:1px solid var(--line);border-radius:6px;max-height:320px;overflow:auto}
+.hablist table{width:100%;border-collapse:collapse;font-size:.84rem}
+.hablist th,.hablist td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+.hablist th{position:sticky;top:0;background:var(--surface-2);color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.05em}
+.hablist tr.me td{background:var(--teal-soft);font-weight:700}
+.vazio{padding:30px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:8px}
+.note{font-size:.82rem;color:var(--muted)}
+footer{margin-top:18px;font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:4px}
+footer a{color:var(--navy)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media (max-width:600px){.ttl h1{font-size:1.3rem}.base{text-align:left}.filters{position:static}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="logo"><img alt="Orza Estudos e Assessoria" src="data:image/png;base64,__LOGO__"></div>
+  <div class="ttl">
+    <h1>Programas abertos no Transferegov</h1>
+    <p>Programas do módulo Discricionárias e Legais aptos a receber propostas, por ministério</p>
+  </div>
+  <div class="tools">
+    <a class="tbtn" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Painel do orçamento</a>
+  </div>
+  <div class="base" id="base"></div>
+</header>
+<div id="banner"></div>
+<section class="kpis" id="kpis" aria-label="Resumo"></section>
+<section class="filters" id="filters" aria-label="Filtros">
+  <div class="acesso" role="group" aria-label="Tipo de acesso">
+    <span class="lb" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700">Acesso</span>
+    <label class="tg"><input type="checkbox" name="tipo" value="vol" checked>Aberto a todos (proposta voluntária)</label>
+    <span class="sep">Proponente específico:</span>
+    <label class="tg"><input type="checkbox" name="tipo" value="emenda" checked>Emenda parlamentar</label>
+    <label class="tg"><input type="checkbox" name="tipo" value="esp" checked>Beneficiário específico</label>
+  </div>
+  <div class="f"><label for="f-org">Ministério (órgão superior)</label><select id="f-org"><option value="">Todos</option></select></div>
+  <div class="f"><label for="f-apto">Apto a receber propostas</label><select id="f-apto"><option value="sim">Sim (aberto hoje)</option><option value="nao">Não</option><option value="todos">Todos</option></select></div>
+  <div class="f"><label for="f-situ">Situação no Transferegov</label><select id="f-situ"><option value="">Todas</option></select></div>
+  <div class="f"><label for="f-uf">UF atendida</label><select id="f-uf"><option value="">Todas</option></select></div>
+  <div class="f"><label for="f-nat">Natureza jurídica do proponente</label><select id="f-nat"><option value="">Todas</option></select></div>
+  <div class="f"><label for="f-mod">Modalidade</label><select id="f-mod"><option value="">Todas</option></select></div>
+  <div class="f"><label for="f-q">Buscar (nome, código, ação)</label><input id="f-q" type="search" placeholder="Ex.: 21CD, saúde"></div>
+  <div class="f"><label for="f-cnpj">CNPJ habilitado</label><input id="f-cnpj" type="search" inputmode="numeric" placeholder="Só números"></div>
+  <div class="f"><label for="f-novo">Mostrar</label><select id="f-novo"><option value="">Todos os programas</option><option value="7">Novos (últimos 7 dias)</option><option value="fim7">Encerram em até 7 dias</option><option value="breve">Abrem nos próximos 30 dias</option></select></div>
+  <div class="ctl"><span id="cnt"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="b-abrir">Abrir todos</button><button type="button" class="btn" id="b-fechar">Recolher todos</button><button type="button" class="btn" id="b-limpar">Limpar filtros</button><button type="button" class="btn pri" id="b-xlsx">Exportar Excel</button></span></div>
+</section>
+<main id="lista"><div class="vazio">Carregando…</div></main>
+<footer>
+  <span><b>Fonte:</b> Transferegov.br, dados abertos do módulo Discricionárias e Legais (arquivos siconv_programa, siconv_programa_proponentes e siconv_proponentes), em <a href="https://api-publica.transferegov.gestao.gov.br/downloads" rel="noopener">api-publica.transferegov.gestao.gov.br/downloads</a>. Verificação automática três vezes ao dia (9h, 13h e 18h de Brasília); o governo publica a carga uma vez ao dia, de manhã.</span>
+  <span><b>Apto a receber propostas</b> (“aberto”): programa na situação “Disponibilizado” com a data de hoje dentro do prazo de recebimento de propostas. <b>Aberto a todos</b> = prazo de proposta voluntária (qualquer proponente da natureza jurídica e UF do programa). <b>Proponente específico</b> = prazo de emenda parlamentar ou de beneficiário específico (só os proponentes indicados, listados em “proponentes habilitados”). <b>Não apto:</b> os demais programas disponibilizados no ano, com o motivo (prazo encerrado, prazo ainda não começou, cadastrado ou inativo).</span>
+  <span>Antes de cadastrar a proposta, confira as regras do programa no próprio Transferegov (consulta de programas pelo código).</span>
+</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtD=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
+const TIPO={vol:'Aberto a todos',emenda:'Emenda parlamentar',esp:'Beneficiário específico'};
+const TIPOL={vol:'Proposta voluntária (aberto a todos)',emenda:'Emenda parlamentar',esp:'Beneficiário específico'};
+const LS='orza-programas-v1';
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}};
+const lsSet=v=>{try{localStorage.setItem(LS,JSON.stringify(v))}catch(e){}};
+let D,HOJE,PROP=null,PROPP=null,NOVOS_VISITA=new Set();
+const dias=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const titulo=s=>s.toLowerCase().replace(/(^|\s|\()([a-zà-ú])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
+
+const apto=p=>p.apto!=null?p.apto:p.aberto.length>0;
+function isNovo(p,n=7){if(!p.visto)return false;return Object.values(p.visto).some(v=>v&&v>D.inicio&&dias(v,HOJE)<n)}
+function fimAberto(p){const f=p.aberto.map(k=>p.jan[k][1]);return f.length?f.sort()[0]:null}
+function iniFuturo(p){const f=Object.values(p.jan).map(j=>j[0]).filter(d=>d>HOJE).sort();return f[0]||null}
+
+function loadProp(){if(PROP)return Promise.resolve(PROP);if(PROPP)return PROPP;
+  PROPP=fetch('data/programas/proponentes.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{PROP=d;
+    PROP.byCnpj=new Map();d.ent.forEach((e,i)=>PROP.byCnpj.set(e[0],i));PROP.progsDe=new Map();
+    for(const[pid,l]of Object.entries(d.rel))for(const i of l){if(!PROP.progsDe.has(i))PROP.progsDe.set(i,new Set());PROP.progsDe.get(i).add(pid)}return PROP});
+  PROPP.catch(()=>{PROPP=null});return PROPP}
+
+function filtros(){return{tipos:new Set($$('input[name=tipo]:checked').map(i=>i.value)),org:$('#f-org').value,apto:$('#f-apto').value,situ:$('#f-situ').value,uf:$('#f-uf').value,
+  nat:$('#f-nat').value,mod:$('#f-mod').value,q:$('#f-q').value.trim().toLowerCase(),cnpj:$('#f-cnpj').value.replace(/\D/g,''),novo:$('#f-novo').value}}
+
+function passa(p,f){
+  const ap=apto(p);
+  if(f.apto==='sim'&&!ap)return false;
+  if(f.apto==='nao'&&ap)return false;
+  if(f.situ&&p.sit!==f.situ)return false;
+  const tiposRel=ap?p.aberto:Object.keys(p.jan);
+  if(tiposRel.length?!tiposRel.some(k=>f.tipos.has(k)):f.tipos.size<3)return false;
+  if(f.novo==='breve'){const i=iniFuturo(p);if(ap||!i||dias(HOJE,i)>30)return false}
+  if(f.org&&p.orgao!==f.org)return false;
+  if(f.uf&&!p.uf.includes(f.uf))return false;
+  if(f.nat&&!p.nat.includes(f.nat))return false;
+  if(f.mod&&!p.mod.includes(f.mod))return false;
+  if(f.q&&!(p.nome+' '+p.cod+' '+p.acao.join(' ')+' '+p.subtipo).toLowerCase().includes(f.q))return false;
+  if(f.novo==='7'&&!isNovo(p))return false;
+  if(f.novo==='fim7'){const fa=fimAberto(p);if(!fa||dias(HOJE,fa)>7)return false}
+  if(f.progsCnpj&&!f.progsCnpj.has(p.id))return false;
+  return true}
+
+function janHtml(p,k){const[a,b]=p.jan[k];const aberto=p.aberto.includes(k);
+  let prazo;if(aberto){const r=dias(HOJE,b);prazo=`<span class="prazo${r<=7?' urg':''}">${r===0?'encerra hoje':r===1?'encerra amanhã':'faltam '+r+' dias'}</span>`}
+  else if(a>HOJE)prazo=`<span class="prazo">abre em ${fmtD(a)}</span>`;
+  else prazo=`<span class="prazo">${b<HOJE?'encerrado':'fora do prazo'}</span>`;
+  return `<span class="jan ${k}${aberto?'':' fut'}" title="${esc(TIPOL[k])}"><b>${esc(TIPO[k])}</b> ${fmtD(a)} a ${fmtD(b)} · ${prazo}</span>`}
+
+function ufTxt(u){return u.length>=27?'Todas as UFs':u.join(', ')}
+
+function progHtml(p,f){
+  const ks=Object.keys(p.jan).filter(k=>!apto(p)||p.aberto.includes(k)||p.jan[k][0]>HOJE).sort((a,b)=>['vol','emenda','esp'].indexOf(a)-['vol','emenda','esp'].indexOf(b));
+  const novo=isNovo(p)||NOVOS_VISITA.has(p.id);
+  return `<article class="prog" data-id="${esc(p.id)}">
+    <div class="h"><span class="cod">${esc(p.cod)}</span><span class="nome">${esc(p.nome)}</span>${novo?'<span class="novo">Novo</span>':''}${apto(p)?'<span class="apto s">Apto</span>':`<span class="apto n">Não apto${p.motivo?': '+esc(p.motivo.toLowerCase()):''}</span>`}</div>
+    ${ks.length?`<div class="janelas">${ks.map(k=>janHtml(p,k)).join('')}</div>`:''}
+    <div class="det">
+      ${p.mod.length?`<span><b>Modalidade:</b> ${esc(p.mod.map(titulo).join(', '))}</span>`:''}
+      ${p.nat.length?`<span><b>Proponente:</b> ${esc(p.nat.join('; '))}</span>`:''}
+      ${p.uf.length?`<span><b>UF:</b> ${esc(ufTxt(p.uf))}</span>`:''}
+      ${p.acao.length?`<span><b>Ação orçamentária:</b> ${esc(p.acao.join(', '))}</span>`:''}
+      ${p.subtipo?`<span><b>Subtipo:</b> ${esc(p.subtipo)}</span>`:''}
+      ${p.sit?`<span><b>Situação:</b> ${esc(p.sit)}</span>`:''}
+      ${p.disp?`<span><b>Disponibilizado em:</b> ${fmtD(p.disp)}</span>`:''}
+    </div>
+    ${p.nHab?`<div><button type="button" class="hab" data-hab="${esc(p.id)}">Ver ${p.nHab.toLocaleString('pt-BR')} proponente(s) habilitado(s)</button><div class="habbox"></div></div>`:''}
+  </article>`}
+
+function render(){
+  const f=filtros();
+  if(f.cnpj.length>=8&&PROP){f.progsCnpj=new Set();for(const[c,i]of PROP.byCnpj)if(c.startsWith(f.cnpj))(PROP.progsDe.get(i)||[]).forEach(id=>f.progsCnpj.add(id))}
+  $$('.f').forEach(el=>{const i=el.querySelector('select,input');el.classList.toggle('on',!!(i&&i.value&&!(i.id==='f-apto'&&i.value==='sim')))});
+  const L=D.programas.filter(p=>passa(p,f));
+  const grupos=new Map();for(const p of L){if(!grupos.has(p.orgao))grupos.set(p.orgao,[]);grupos.get(p.orgao).push(p)}
+  const ord=[...grupos.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
+  const abertos=new Set(lsGet().abertos||[]);
+  $('#cnt').textContent=`${L.length.toLocaleString('pt-BR')} programa(s) em ${ord.length} ministério(s)`+(f.cnpj.length>=8&&!PROP?' · carregando proponentes…':'');
+  $('#lista').innerHTML=ord.length?ord.map(([o,ps])=>{
+    const nn=ps.filter(p=>isNovo(p)||NOVOS_VISITA.has(p.id)).length;
+    return `<details class="org" data-org="${esc(o)}"${abertos.has(o)||ord.length<=3||f.org||f.q||f.cnpj.length>=8||f.novo?' open':''}>
+      <summary><span class="nm">${esc(o)}</span>${nn?`<span class="novo">${nn} novo${nn>1?'s':''}</span>`:''}<span class="n">${ps.length} programa${ps.length>1?'s':''}</span></summary>
+      <div class="progs">${ps.sort((a,b)=>(fimAberto(a)||iniFuturo(a)||'').localeCompare(fimAberto(b)||iniFuturo(b)||'')).map(p=>progHtml(p,f)).join('')}</div></details>`}).join('')
+    :'<div class="vazio">Nenhum programa com esses filtros.</div>';
+  $$('details.org').forEach(d=>d.addEventListener('toggle',()=>{const c=lsGet();const s=new Set(c.abertos||[]);d.open?s.add(d.dataset.org):s.delete(d.dataset.org);c.abertos=[...s];lsSet(c)}));
+}
+
+function kpis(){
+  const ab=D.programas.filter(apto);
+  const n=k=>ab.filter(p=>p.aberto.includes(k)).length;
+  const orgs=new Set(ab.map(p=>p.orgao)).size;
+  const nov=ab.filter(p=>isNovo(p)).length;
+  const fim7=ab.filter(p=>{const fa=fimAberto(p);return fa&&dias(HOJE,fa)<=7}).length;
+  const breve=D.programas.filter(p=>{const i=iniFuturo(p);return !apto(p)&&i&&dias(HOJE,i)<=30}).length;
+  const nao=D.programas.length-ab.length;
+  const K=[['Aptos hoje',ab.length,`em ${orgs} ministérios`,()=>reset()],
+    ['Aberto a todos',n('vol'),'proposta voluntária',()=>{reset();setTipos(['vol'])}],
+    ['Emenda parlamentar',n('emenda'),'proponente indicado',()=>{reset();setTipos(['emenda'])}],
+    ['Beneficiário específico',n('esp'),'proponente indicado',()=>{reset();setTipos(['esp'])}],
+    ['Novos (7 dias)',nov,'abriram há pouco',()=>{reset();$('#f-novo').value='7'}],
+    ['Encerram em 7 dias',fim7,'atenção ao prazo',()=>{reset();$('#f-novo').value='fim7'}],
+    ['Abrem em breve',breve,'próximos 30 dias',()=>{reset();$('#f-apto').value='nao';$('#f-novo').value='breve'}],
+    ['Não aptos',nao,`programas de ${HOJE.slice(0,4)} fora do prazo`,()=>{reset();$('#f-apto').value='nao'}]];
+  $('#kpis').innerHTML=K.map((k,i)=>`<button type="button" class="kpi" data-k="${i}"><span class="l">${k[0]}</span><span class="v">${k[1].toLocaleString('pt-BR')}</span><span class="s">${k[2]}</span></button>`).join('');
+  $$('.kpi').forEach(b=>b.addEventListener('click',()=>{K[+b.dataset.k][3]();render();$('#filters').scrollIntoView({behavior:'smooth',block:'start'})}));
+}
+function setTipos(ts){$$('input[name=tipo]').forEach(i=>i.checked=ts.includes(i.value))}
+function reset(){setTipos(['vol','emenda','esp']);['#f-org','#f-situ','#f-uf','#f-nat','#f-mod','#f-q','#f-cnpj','#f-novo'].forEach(s=>$(s).value='');$('#f-apto').value='sim'}
+
+function opts(sel,vals){$(sel).insertAdjacentHTML('beforeend',vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join(''))}
+
+async function mostrarHab(btn){
+  const box=btn.nextElementSibling;if(box.innerHTML){box.innerHTML='';return}
+  box.innerHTML='<p class="note">Carregando…</p>';
+  try{const P=await loadProp();const ids=P.rel[btn.dataset.hab]||[];const cn=$('#f-cnpj').value.replace(/\D/g,'');
+    const rows=ids.map(i=>P.ent[i]).sort((a,b)=>a[3].localeCompare(b[3])||a[2].localeCompare(b[2])||a[1].localeCompare(b[1]));
+    box.innerHTML=`<div class="hablist"><table><thead><tr><th>CNPJ</th><th>Proponente</th><th>Município</th><th>UF</th></tr></thead><tbody>${rows.map(e=>`<tr${cn.length>=8&&e[0].startsWith(cn)?' class="me"':''}><td>${esc(e[0].replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'))}</td><td>${esc(e[1])}</td><td>${esc(e[2])}</td><td>${esc(e[3])}</td></tr>`).join('')}</tbody></table></div>`}
+  catch(e){box.innerHTML='<p class="note">Não foi possível carregar a lista de proponentes. Tente de novo.</p>'}}
+
+function loadScript(srcs){return srcs.reduce((p,src)=>p.catch(()=>new Promise((ok,err)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=err;document.head.appendChild(s)})),Promise.reject())}
+async function exportar(){
+  const btn=$('#b-xlsx');btn.disabled=true;btn.textContent='Gerando…';
+  try{await loadScript(['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js']);
+    const f=filtros();const L=D.programas.filter(p=>passa(p,f));
+    const j=(p,k,i)=>p.jan[k]?fmtD(p.jan[k][i]):'';
+    const rows=L.map(p=>({'Ministério':p.orgao,'Código do programa':p.cod,'Programa':p.nome,
+      'Apto a receber propostas':apto(p)?'Sim':'Não','Motivo':p.motivo||'','Situação no Transferegov':p.sit||'',
+      'Aberto hoje para':p.aberto.map(k=>TIPOL[k]).join('; '),
+      'Voluntária – início':j(p,'vol',0),'Voluntária – fim':j(p,'vol',1),
+      'Emenda – início':j(p,'emenda',0),'Emenda – fim':j(p,'emenda',1),
+      'Benef. específico – início':j(p,'esp',0),'Benef. específico – fim':j(p,'esp',1),
+      'Modalidade':p.mod.join('; '),'Natureza jurídica do proponente':p.nat.join('; '),'UF':ufTxt(p.uf),
+      'Ação orçamentária':p.acao.join('; '),'Subtipo':p.subtipo,'Disponibilizado em':fmtD(p.disp),
+      'Proponentes habilitados':p.nHab,'Novo (7 dias)':isNovo(p)?'Sim':''}));
+    const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:40},{wch:16},{wch:70},{wch:10},{wch:28},{wch:26},{wch:30},...Array(6).fill({wch:12}),{wch:22},{wch:40},{wch:20},{wch:22},{wch:16},{wch:12},{wch:10},{wch:8}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Programas abertos');
+    XLSX.writeFile(wb,`programas-abertos-transferegov-${HOJE}.xlsx`)}
+  catch(e){alertMsg('Não foi possível gerar o Excel. Verifique a conexão e tente de novo.')}
+  finally{btn.disabled=false;btn.textContent='Exportar Excel'}}
+function alertMsg(t){$('#banner').innerHTML=`<div class="banner">${esc(t)}</div>`}
+
+fetch('data/programas/abertos.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(d=>{
+  D=d;HOJE=d.hoje;
+  $('#base').innerHTML=`<span>Dados do Transferegov de <b>${esc(d.carga||fmtD(d.hoje))}</b></span><span>Verificado em ${esc(d.atualizado)}</span>`;
+  // novos desde a última visita deste navegador
+  const c=lsGet();const ab=d.programas.filter(apto).map(p=>p.id);
+  if(c.vistos){const vs=new Set(c.vistos);ab.forEach(id=>{if(!vs.has(id))NOVOS_VISITA.add(id)})}
+  if(NOVOS_VISITA.size)$('#banner').innerHTML=`<div class="banner"><span><b>${NOVOS_VISITA.size} programa(s) novo(s)</b> desde a sua última visita (marcados como “Novo”).</span><button type="button" class="btn" id="b-visto">Marcar como vistos</button></div>`;
+  c.vistos=ab;lsSet(c);
+  $('#b-visto')?.addEventListener('click',()=>{NOVOS_VISITA.clear();$('#banner').innerHTML='';render()});
+  opts('#f-org',[...new Set(d.programas.map(p=>p.orgao))].sort());
+  opts('#f-situ',[...new Set(d.programas.map(p=>p.sit).filter(Boolean))].sort());
+  opts('#f-uf',[...new Set(d.programas.flatMap(p=>p.uf))].sort());
+  opts('#f-nat',[...new Set(d.programas.flatMap(p=>p.nat))].sort());
+  opts('#f-mod',[...new Set(d.programas.flatMap(p=>p.mod))].sort());
+  kpis();render();
+}).catch(e=>{$('#lista').innerHTML=`<div class="vazio">Não foi possível carregar os programas (${esc(e.message)}). Recarregue a página.</div>`});
+
+$('#filters').addEventListener('change',render);
+let tq;$('#f-q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(render,200)});
+$('#f-cnpj').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(()=>{if($('#f-cnpj').value.replace(/\D/g,'').length>=8&&!PROP)loadProp().then(render).catch(()=>alertMsg('Não foi possível carregar a lista de proponentes.'));render()},300)});
+$('#b-limpar').addEventListener('click',()=>{reset();render()});
+$('#b-abrir').addEventListener('click',()=>$$('details.org').forEach(d=>d.open=true));
+$('#b-fechar').addEventListener('click',()=>$$('details.org').forEach(d=>d.open=false));
+$('#b-xlsx').addEventListener('click',exportar);
+$('#lista').addEventListener('click',e=>{const b=e.target.closest('[data-hab]');if(b)mostrarHab(b)});
+</script>
+</body>
+</html>
