@@ -13,7 +13,7 @@ Requer mdbtools (mdb-tables, mdb-export).
 """
 import csv, io, os, subprocess, sys, tempfile, collections
 from comum import baixar, gravar, ler
-from coleta_siop import uf
+from coleta_siop import uf, SIGLAS
 
 URL = {2027: 'https://www.congressonacional.leg.br/documents/150599582/159576836/PLOA_2027.mdb/097ef6ca-cda2-41a8-98e9-51d1a992da97'}
 ESFERAS = {'1', '2'}  # 1 fiscal, 2 seguridade social (3 = investimento das estatais)
@@ -80,6 +80,9 @@ def coletar(ano):
         corg = uos.get(cuo, {}).get('COD_ORGAO') or (cuo[:2] + '000')
         sd = sub.get((d['COD_ACAO'], d['COD_SUBTITULO']), '')
         u = uf(sd)
+        if u == 'OU':  # localizador sem UF no texto: usa a UF e a região informadas na própria programação
+            cu, cr = d.get('UF', ''), d.get('REGIAO', '')
+            u = cu if cu in SIGLAS else 'NA' if cu == 'NA' or cr == 'NA' else 'RG' if cr else 'OU'
         g[(p['COD_RP'], corg, d['COD_FUNCAO'], d['COD_ACAO'], p['COD_GND'], p['COD_MA'], u)] += v
         det[(d['COD_ACAO'], cuo, d['COD_PROGRAMA'], d['COD_SUBTITULO'] + '|' + sd, p['COD_RP'], p['COD_GND'], p['COD_MA'], u)] += v
 
