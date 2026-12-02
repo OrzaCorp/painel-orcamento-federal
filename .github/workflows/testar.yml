@@ -24,6 +24,8 @@ jobs:
         run: python pipeline/coleta_instrumentos.py
       - name: Coletar partidos (Câmara e Senado)
         run: python pipeline/coleta_parlamentares.py
+      - name: Coletar programas abertos (Transferegov)
+        run: python pipeline/coleta_programas.py
       - name: Montar o site
         run: python pipeline/montar.py
       - name: Guardar os dados coletados no teste
@@ -33,4 +35,5 @@ jobs:
           path: |
             raw/instrumentos.json
             raw/y/A*.json
+            raw/programas/
           retention-days: 3
