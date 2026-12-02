@@ -6,6 +6,11 @@ on:
     - cron: '0 16 * * *'   # 13h de Brasília
     - cron: '0 21 * * *'   # 18h de Brasília
   workflow_dispatch:
+    inputs:
+      teste_email:
+        description: 'Enviar um aviso de teste (sim/não)'
+        required: false
+        default: 'não'
 
 permissions:
   contents: write
@@ -32,6 +37,7 @@ jobs:
           python-version: '3.12'
 
       - name: Coletar programas abertos (Transferegov)
+        if: github.event.inputs.teste_email != 'sim'
         run: python pipeline/coleta_programas.py
 
       - name: Avisar programas novos
@@ -41,6 +47,7 @@ jobs:
           SMTP_USUARIO: ${{ secrets.SMTP_USUARIO }}
           SMTP_SENHA: ${{ secrets.SMTP_SENHA }}
           AVISO_PARA: ${{ secrets.AVISO_PARA }}
+          AVISO_TESTE: ${{ github.event.inputs.teste_email }}
         run: python pipeline/avisar_programas.py
 
       - name: Guardar os dados novos no repositório

@@ -12,6 +12,11 @@ ARQ = os.path.join(RAIZ, 'novos_programas.md')
 
 
 def main():
+    if os.environ.get('AVISO_TESTE') == 'sim':  # disparo manual só para conferir se o e-mail chega
+        open(ARQ, 'w', encoding='utf-8').write(
+            '0 programa(s): mensagem de teste do aviso de programas abertos no Transferegov.\n\n'
+            'Se você recebeu este e-mail, o aviso está funcionando. '
+            'Lista completa: https://orzacorp.github.io/painel-orcamento-federal/programas.html\n')
     if not os.path.exists(ARQ):
         print('Sem programas novos: nenhum aviso enviado.')
         return
@@ -19,6 +24,8 @@ def main():
     n = re.match(r'(\d+)', corpo)
     hoje = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))).strftime('%d/%m/%Y')
     titulo = f"{n.group(1) if n else 'Novos'} programa(s) aberto(s) no Transferegov em {hoje}"
+    if os.environ.get('AVISO_TESTE') == 'sim':
+        titulo = f'Teste do aviso de programas abertos no Transferegov ({hoje})'
 
     token, repo = os.environ.get('GITHUB_TOKEN'), os.environ.get('GITHUB_REPOSITORY')
     if token and repo:
