@@ -20,9 +20,6 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mdbtools
       - name: Coletar o projeto de lei do exercício seguinte (PLOA, Congresso Nacional)
         run: python pipeline/coleta_ploa.py
-      - name: (temporário) Copiar os arquivos do PLOA para o registro do teste
-        run: |
-          for f in raw/y/Y2027.json raw/y/A2027.json; do echo "=== $f"; gzip -9c $f | base64 -w0; echo; echo "=== fim"; done
       - name: Coletar o exercício corrente (SIOP)
         run: python pipeline/coleta_siop.py $(date +%Y)
       - name: Coletar as emendas do exercício corrente (Portal)
