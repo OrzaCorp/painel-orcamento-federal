@@ -1,5 +1,9 @@
 <title>Painel do Orçamento Federal</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B284A">
+<link rel="icon" type="image/png" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
 <style>
@@ -118,6 +122,7 @@ footer{margin-top:18px;font-size:.78rem;color:var(--muted);border-top:1px solid 
 /* ferramentas: alertas e relatórios */
 .tools{display:flex;gap:8px;align-items:flex-end}
 .tbtn{text-decoration:none;font:inherit;font-size:.88rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:6px;padding:7px 11px;cursor:pointer;position:relative}
+.tbtn[hidden]{display:none}
 .tbtn:hover{border-color:var(--teal)}
 .tbtn svg{width:16px;height:16px;flex:none}
 .badge{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;border-radius:999px;font-size:.7rem;min-width:18px;height:18px;padding:0 5px;display:flex;align-items:center;justify-content:center}
@@ -154,6 +159,7 @@ dialog.dlg::backdrop{background:rgba(7,21,38,.55)}
   <div class="yearbox"><label for="f-ano">Exercício</label><select id="f-ano"></select></div>
   <div class="tools">
     <button type="button" class="tbtn" id="btn-alertas" title="Acompanhar as emendas de autores escolhidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas<span class="badge" id="al-badge" hidden></span></button>
+    <button type="button" class="tbtn" id="btn-instalar" hidden title="Instalar o painel como aplicativo neste computador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Instalar app</button>
     <button type="button" class="tbtn" id="btn-rel" title="Gerar relatório em PDF por autor ou por ação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 18h4"/></svg>Relatório PDF</button>
     <a class="tbtn" id="btn-prog" href="programas.html" title="Programas do Transferegov abertos para receber propostas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>Programas abertos</a>
   </div>
@@ -950,5 +956,17 @@ fetch('data/meta.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.jso
   META.geo.features.forEach(f=>UFNOME[f.properties.name]=f.properties.nome);echarts.registerMap('BR',META.geo);
   const sel=$('#f-ano');sel.innerHTML=(META.pl||[]).slice().reverse().map(y=>`<option value="${y}">${y} PL (projeto de lei)</option>`).join('')+META.anos.slice().reverse().map(y=>`<option value="${y}">${y}${y===META.atual?' (em execução)':''}</option>`).join('');
   sel.value=String(META.atual);sel.addEventListener('change',()=>loadYear(+sel.value));loadYear(META.atual);checkAlertas()}).catch(err=>{$('#app').innerHTML=`<div class="loading">Não foi possível carregar os dados (${esc(err.message)}). Recarregue a página.</div>`});
+})();
+</script>
+<script>
+/* Aplicativo instalável: registra o serviço e mostra "Instalar app" quando o navegador permite */
+(function(){
+  if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+  var b=document.getElementById('btn-instalar'), ev=null;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;b.hidden=false;});
+  window.addEventListener('appinstalled',function(){b.hidden=true;ev=null;});
+  b.addEventListener('click',function(){if(!ev)return;ev.prompt();ev.userChoice.then(function(){ev=null;b.hidden=true;});});
 })();
 </script>

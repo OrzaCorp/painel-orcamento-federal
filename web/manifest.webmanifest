@@ -1,0 +1,17 @@
+{
+  "name": "Painel do Orçamento Federal · Orza",
+  "short_name": "Orçamento Federal",
+  "description": "Execução do orçamento federal e das emendas parlamentares, com alertas por autor e relatórios em PDF.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F2F5F8",
+  "theme_color": "#0B284A",
+  "icons": [
+    {"src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icone-192-mask.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icone-512-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
