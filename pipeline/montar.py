@@ -197,4 +197,14 @@ logo = base64.b64encode(open(os.path.join(RAIZ, 'web', 'logo.png'), 'rb').read()
 html = open(os.path.join(RAIZ, 'web', 'index.html'), encoding='utf-8').read().replace('__LOGO__', logo)
 open(SITE + 'index.html', 'w', encoding='utf-8').write(html)
 open(SITE + '.nojekyll', 'w').write('')
+
+# ---------- programas abertos no Transferegov (página programas.html) ----------
+if os.path.exists(R + 'programas/abertos.json'):
+    os.makedirs(OUT + 'programas', exist_ok=True)
+    for f in ('abertos.json', 'proponentes.json'):
+        if os.path.exists(R + 'programas/' + f):
+            open(OUT + 'programas/' + f, 'w', encoding='utf-8').write(open(R + 'programas/' + f, encoding='utf-8').read())
+    html = open(os.path.join(RAIZ, 'web', 'programas.html'), encoding='utf-8').read().replace('__LOGO__', logo)
+    open(SITE + 'programas.html', 'w', encoding='utf-8').write(html)
+    print('página de programas montada')
 print('site montado em', SITE, datetime.datetime.now(datetime.timezone.utc).isoformat())
