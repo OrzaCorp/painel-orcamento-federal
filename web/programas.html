@@ -85,6 +85,9 @@ details.org>summary .nm{flex:1;min-width:0}
 .jan b{font-weight:700}
 .prazo{font-weight:700;font-variant-numeric:tabular-nums}
 .prazo.urg{color:var(--red)}
+.apto{border-radius:999px;font-size:.72rem;font-weight:700;padding:1px 8px}
+.apto.s{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok)}
+.apto.n{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
 .novo{background:var(--red);color:#fff;border-radius:999px;font-size:.7rem;font-weight:700;padding:1px 8px;letter-spacing:.04em;text-transform:uppercase}
 .det{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.84rem;color:var(--muted)}
 .det b{color:var(--ink);font-weight:700}
@@ -109,7 +112,7 @@ footer a{color:var(--navy)}
   <div class="logo"><img alt="Orza Estudos e Assessoria" src="data:image/png;base64,__LOGO__"></div>
   <div class="ttl">
     <h1>Programas abertos no Transferegov</h1>
-    <p>Programas do módulo Discricionárias e Legais disponíveis para receber propostas, por ministério</p>
+    <p>Programas do módulo Discricionárias e Legais aptos a receber propostas, por ministério</p>
   </div>
   <div class="tools">
     <a class="tbtn" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Painel do orçamento</a>
@@ -127,19 +130,20 @@ footer a{color:var(--navy)}
     <label class="tg"><input type="checkbox" name="tipo" value="esp" checked>Beneficiário específico</label>
   </div>
   <div class="f"><label for="f-org">Ministério (órgão superior)</label><select id="f-org"><option value="">Todos</option></select></div>
-  <div class="f"><label for="f-sit">Situação</label><select id="f-sit"><option value="aberto">Abertos hoje</option><option value="breve">Abrem nos próximos 30 dias</option><option value="todos">Todos</option></select></div>
+  <div class="f"><label for="f-apto">Apto a receber propostas</label><select id="f-apto"><option value="sim">Sim (aberto hoje)</option><option value="nao">Não</option><option value="todos">Todos</option></select></div>
+  <div class="f"><label for="f-situ">Situação no Transferegov</label><select id="f-situ"><option value="">Todas</option></select></div>
   <div class="f"><label for="f-uf">UF atendida</label><select id="f-uf"><option value="">Todas</option></select></div>
   <div class="f"><label for="f-nat">Natureza jurídica do proponente</label><select id="f-nat"><option value="">Todas</option></select></div>
   <div class="f"><label for="f-mod">Modalidade</label><select id="f-mod"><option value="">Todas</option></select></div>
   <div class="f"><label for="f-q">Buscar (nome, código, ação)</label><input id="f-q" type="search" placeholder="Ex.: 21CD, saúde"></div>
   <div class="f"><label for="f-cnpj">CNPJ habilitado</label><input id="f-cnpj" type="search" inputmode="numeric" placeholder="Só números"></div>
-  <div class="f"><label for="f-novo">Mostrar</label><select id="f-novo"><option value="">Todos os programas</option><option value="7">Novos (últimos 7 dias)</option><option value="fim7">Encerram em até 7 dias</option></select></div>
+  <div class="f"><label for="f-novo">Mostrar</label><select id="f-novo"><option value="">Todos os programas</option><option value="7">Novos (últimos 7 dias)</option><option value="fim7">Encerram em até 7 dias</option><option value="breve">Abrem nos próximos 30 dias</option></select></div>
   <div class="ctl"><span id="cnt"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="b-abrir">Abrir todos</button><button type="button" class="btn" id="b-fechar">Recolher todos</button><button type="button" class="btn" id="b-limpar">Limpar filtros</button><button type="button" class="btn pri" id="b-xlsx">Exportar Excel</button></span></div>
 </section>
 <main id="lista"><div class="vazio">Carregando…</div></main>
 <footer>
   <span><b>Fonte:</b> Transferegov.br, dados abertos do módulo Discricionárias e Legais (arquivos siconv_programa, siconv_programa_proponentes e siconv_proponentes), em <a href="https://api-publica.transferegov.gestao.gov.br/downloads" rel="noopener">api-publica.transferegov.gestao.gov.br/downloads</a>. Verificação automática três vezes ao dia (9h, 13h e 18h de Brasília); o governo publica a carga uma vez ao dia, de manhã.</span>
-  <span><b>Critério de “aberto”:</b> programa na situação “Disponibilizado” com a data de hoje dentro do prazo de recebimento de propostas. <b>Aberto a todos</b> = prazo de proposta voluntária (qualquer proponente da natureza jurídica e UF do programa). <b>Proponente específico</b> = prazo de emenda parlamentar ou de beneficiário específico (só os proponentes indicados, listados em “proponentes habilitados”).</span>
+  <span><b>Apto a receber propostas</b> (“aberto”): programa na situação “Disponibilizado” com a data de hoje dentro do prazo de recebimento de propostas. <b>Aberto a todos</b> = prazo de proposta voluntária (qualquer proponente da natureza jurídica e UF do programa). <b>Proponente específico</b> = prazo de emenda parlamentar ou de beneficiário específico (só os proponentes indicados, listados em “proponentes habilitados”). <b>Não apto:</b> os demais programas disponibilizados no ano, com o motivo (prazo encerrado, prazo ainda não começou, cadastrado ou inativo).</span>
   <span>Antes de cadastrar a proposta, confira as regras do programa no próprio Transferegov (consulta de programas pelo código).</span>
 </footer>
 </div>
@@ -157,6 +161,7 @@ let D,HOJE,PROP=null,PROPP=null,NOVOS_VISITA=new Set();
 const dias=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const titulo=s=>s.toLowerCase().replace(/(^|\s|\()([a-zà-ú])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
 
+const apto=p=>p.apto!=null?p.apto:p.aberto.length>0;
 function isNovo(p,n=7){if(!p.visto)return false;return Object.values(p.visto).some(v=>v&&v>D.inicio&&dias(v,HOJE)<n)}
 function fimAberto(p){const f=p.aberto.map(k=>p.jan[k][1]);return f.length?f.sort()[0]:null}
 function iniFuturo(p){const f=Object.values(p.jan).map(j=>j[0]).filter(d=>d>HOJE).sort();return f[0]||null}
@@ -167,15 +172,17 @@ function loadProp(){if(PROP)return Promise.resolve(PROP);if(PROPP)return PROPP;
     for(const[pid,l]of Object.entries(d.rel))for(const i of l){if(!PROP.progsDe.has(i))PROP.progsDe.set(i,new Set());PROP.progsDe.get(i).add(pid)}return PROP});
   PROPP.catch(()=>{PROPP=null});return PROPP}
 
-function filtros(){return{tipos:new Set($$('input[name=tipo]:checked').map(i=>i.value)),org:$('#f-org').value,sit:$('#f-sit').value,uf:$('#f-uf').value,
+function filtros(){return{tipos:new Set($$('input[name=tipo]:checked').map(i=>i.value)),org:$('#f-org').value,apto:$('#f-apto').value,situ:$('#f-situ').value,uf:$('#f-uf').value,
   nat:$('#f-nat').value,mod:$('#f-mod').value,q:$('#f-q').value.trim().toLowerCase(),cnpj:$('#f-cnpj').value.replace(/\D/g,''),novo:$('#f-novo').value}}
 
 function passa(p,f){
-  const abertoHoje=p.aberto.length>0;
-  if(f.sit==='aberto'&&!abertoHoje)return false;
-  if(f.sit==='breve'&&abertoHoje)return false;
-  const tiposRel=abertoHoje&&f.sit!=='breve'?p.aberto:Object.keys(p.jan).filter(k=>p.jan[k][0]>HOJE||p.aberto.includes(k));
-  if(!tiposRel.some(k=>f.tipos.has(k)))return false;
+  const ap=apto(p);
+  if(f.apto==='sim'&&!ap)return false;
+  if(f.apto==='nao'&&ap)return false;
+  if(f.situ&&p.sit!==f.situ)return false;
+  const tiposRel=ap?p.aberto:Object.keys(p.jan);
+  if(tiposRel.length?!tiposRel.some(k=>f.tipos.has(k)):f.tipos.size<3)return false;
+  if(f.novo==='breve'){const i=iniFuturo(p);if(ap||!i||dias(HOJE,i)>30)return false}
   if(f.org&&p.orgao!==f.org)return false;
   if(f.uf&&!p.uf.includes(f.uf))return false;
   if(f.nat&&!p.nat.includes(f.nat))return false;
@@ -188,23 +195,25 @@ function passa(p,f){
 
 function janHtml(p,k){const[a,b]=p.jan[k];const aberto=p.aberto.includes(k);
   let prazo;if(aberto){const r=dias(HOJE,b);prazo=`<span class="prazo${r<=7?' urg':''}">${r===0?'encerra hoje':r===1?'encerra amanhã':'faltam '+r+' dias'}</span>`}
-  else prazo=`<span class="prazo">abre em ${fmtD(a)}</span>`;
+  else if(a>HOJE)prazo=`<span class="prazo">abre em ${fmtD(a)}</span>`;
+  else prazo=`<span class="prazo">${b<HOJE?'encerrado':'fora do prazo'}</span>`;
   return `<span class="jan ${k}${aberto?'':' fut'}" title="${esc(TIPOL[k])}"><b>${esc(TIPO[k])}</b> ${fmtD(a)} a ${fmtD(b)} · ${prazo}</span>`}
 
 function ufTxt(u){return u.length>=27?'Todas as UFs':u.join(', ')}
 
 function progHtml(p,f){
-  const ks=Object.keys(p.jan).filter(k=>p.aberto.includes(k)||p.jan[k][0]>HOJE).sort((a,b)=>['vol','emenda','esp'].indexOf(a)-['vol','emenda','esp'].indexOf(b));
+  const ks=Object.keys(p.jan).filter(k=>!apto(p)||p.aberto.includes(k)||p.jan[k][0]>HOJE).sort((a,b)=>['vol','emenda','esp'].indexOf(a)-['vol','emenda','esp'].indexOf(b));
   const novo=isNovo(p)||NOVOS_VISITA.has(p.id);
   return `<article class="prog" data-id="${esc(p.id)}">
-    <div class="h"><span class="cod">${esc(p.cod)}</span><span class="nome">${esc(p.nome)}</span>${novo?'<span class="novo">Novo</span>':''}</div>
-    <div class="janelas">${ks.map(k=>janHtml(p,k)).join('')}</div>
+    <div class="h"><span class="cod">${esc(p.cod)}</span><span class="nome">${esc(p.nome)}</span>${novo?'<span class="novo">Novo</span>':''}${apto(p)?'<span class="apto s">Apto</span>':`<span class="apto n">Não apto${p.motivo?': '+esc(p.motivo.toLowerCase()):''}</span>`}</div>
+    ${ks.length?`<div class="janelas">${ks.map(k=>janHtml(p,k)).join('')}</div>`:''}
     <div class="det">
       ${p.mod.length?`<span><b>Modalidade:</b> ${esc(p.mod.map(titulo).join(', '))}</span>`:''}
       ${p.nat.length?`<span><b>Proponente:</b> ${esc(p.nat.join('; '))}</span>`:''}
       ${p.uf.length?`<span><b>UF:</b> ${esc(ufTxt(p.uf))}</span>`:''}
       ${p.acao.length?`<span><b>Ação orçamentária:</b> ${esc(p.acao.join(', '))}</span>`:''}
       ${p.subtipo?`<span><b>Subtipo:</b> ${esc(p.subtipo)}</span>`:''}
+      ${p.sit?`<span><b>Situação:</b> ${esc(p.sit)}</span>`:''}
       ${p.disp?`<span><b>Disponibilizado em:</b> ${fmtD(p.disp)}</span>`:''}
     </div>
     ${p.nHab?`<div><button type="button" class="hab" data-hab="${esc(p.id)}">Ver ${p.nHab.toLocaleString('pt-BR')} proponente(s) habilitado(s)</button><div class="habbox"></div></div>`:''}
@@ -213,7 +222,7 @@ function progHtml(p,f){
 function render(){
   const f=filtros();
   if(f.cnpj.length>=8&&PROP){f.progsCnpj=new Set();for(const[c,i]of PROP.byCnpj)if(c.startsWith(f.cnpj))(PROP.progsDe.get(i)||[]).forEach(id=>f.progsCnpj.add(id))}
-  $$('.f').forEach(el=>{const i=el.querySelector('select,input');el.classList.toggle('on',!!(i&&i.value&&!(i.id==='f-sit'&&i.value==='aberto')))});
+  $$('.f').forEach(el=>{const i=el.querySelector('select,input');el.classList.toggle('on',!!(i&&i.value&&!(i.id==='f-apto'&&i.value==='sim')))});
   const L=D.programas.filter(p=>passa(p,f));
   const grupos=new Map();for(const p of L){if(!grupos.has(p.orgao))grupos.set(p.orgao,[]);grupos.get(p.orgao).push(p)}
   const ord=[...grupos.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
@@ -229,24 +238,26 @@ function render(){
 }
 
 function kpis(){
-  const ab=D.programas.filter(p=>p.aberto.length);
+  const ab=D.programas.filter(apto);
   const n=k=>ab.filter(p=>p.aberto.includes(k)).length;
   const orgs=new Set(ab.map(p=>p.orgao)).size;
   const nov=ab.filter(p=>isNovo(p)).length;
   const fim7=ab.filter(p=>{const fa=fimAberto(p);return fa&&dias(HOJE,fa)<=7}).length;
-  const breve=D.programas.length-ab.length;
-  const K=[['Abertos hoje',ab.length,`em ${orgs} ministérios`,()=>reset()],
+  const breve=D.programas.filter(p=>{const i=iniFuturo(p);return !apto(p)&&i&&dias(HOJE,i)<=30}).length;
+  const nao=D.programas.length-ab.length;
+  const K=[['Aptos hoje',ab.length,`em ${orgs} ministérios`,()=>reset()],
     ['Aberto a todos',n('vol'),'proposta voluntária',()=>{reset();setTipos(['vol'])}],
     ['Emenda parlamentar',n('emenda'),'proponente indicado',()=>{reset();setTipos(['emenda'])}],
     ['Beneficiário específico',n('esp'),'proponente indicado',()=>{reset();setTipos(['esp'])}],
     ['Novos (7 dias)',nov,'abriram há pouco',()=>{reset();$('#f-novo').value='7'}],
     ['Encerram em 7 dias',fim7,'atenção ao prazo',()=>{reset();$('#f-novo').value='fim7'}],
-    ['Abrem em breve',breve,'próximos 30 dias',()=>{reset();$('#f-sit').value='breve'}]];
+    ['Abrem em breve',breve,'próximos 30 dias',()=>{reset();$('#f-apto').value='nao';$('#f-novo').value='breve'}],
+    ['Não aptos',nao,`programas de ${HOJE.slice(0,4)} fora do prazo`,()=>{reset();$('#f-apto').value='nao'}]];
   $('#kpis').innerHTML=K.map((k,i)=>`<button type="button" class="kpi" data-k="${i}"><span class="l">${k[0]}</span><span class="v">${k[1].toLocaleString('pt-BR')}</span><span class="s">${k[2]}</span></button>`).join('');
   $$('.kpi').forEach(b=>b.addEventListener('click',()=>{K[+b.dataset.k][3]();render();$('#filters').scrollIntoView({behavior:'smooth',block:'start'})}));
 }
 function setTipos(ts){$$('input[name=tipo]').forEach(i=>i.checked=ts.includes(i.value))}
-function reset(){setTipos(['vol','emenda','esp']);['#f-org','#f-uf','#f-nat','#f-mod','#f-q','#f-cnpj','#f-novo'].forEach(s=>$(s).value='');$('#f-sit').value='aberto'}
+function reset(){setTipos(['vol','emenda','esp']);['#f-org','#f-situ','#f-uf','#f-nat','#f-mod','#f-q','#f-cnpj','#f-novo'].forEach(s=>$(s).value='');$('#f-apto').value='sim'}
 
 function opts(sel,vals){$(sel).insertAdjacentHTML('beforeend',vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join(''))}
 
@@ -265,6 +276,7 @@ async function exportar(){
     const f=filtros();const L=D.programas.filter(p=>passa(p,f));
     const j=(p,k,i)=>p.jan[k]?fmtD(p.jan[k][i]):'';
     const rows=L.map(p=>({'Ministério':p.orgao,'Código do programa':p.cod,'Programa':p.nome,
+      'Apto a receber propostas':apto(p)?'Sim':'Não','Motivo':p.motivo||'','Situação no Transferegov':p.sit||'',
       'Aberto hoje para':p.aberto.map(k=>TIPOL[k]).join('; '),
       'Voluntária – início':j(p,'vol',0),'Voluntária – fim':j(p,'vol',1),
       'Emenda – início':j(p,'emenda',0),'Emenda – fim':j(p,'emenda',1),
@@ -272,7 +284,7 @@ async function exportar(){
       'Modalidade':p.mod.join('; '),'Natureza jurídica do proponente':p.nat.join('; '),'UF':ufTxt(p.uf),
       'Ação orçamentária':p.acao.join('; '),'Subtipo':p.subtipo,'Disponibilizado em':fmtD(p.disp),
       'Proponentes habilitados':p.nHab,'Novo (7 dias)':isNovo(p)?'Sim':''}));
-    const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:40},{wch:16},{wch:70},{wch:30},...Array(6).fill({wch:12}),{wch:22},{wch:40},{wch:20},{wch:22},{wch:16},{wch:12},{wch:10},{wch:8}];
+    const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:40},{wch:16},{wch:70},{wch:10},{wch:28},{wch:26},{wch:30},...Array(6).fill({wch:12}),{wch:22},{wch:40},{wch:20},{wch:22},{wch:16},{wch:12},{wch:10},{wch:8}];
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Programas abertos');
     XLSX.writeFile(wb,`programas-abertos-transferegov-${HOJE}.xlsx`)}
   catch(e){alertMsg('Não foi possível gerar o Excel. Verifique a conexão e tente de novo.')}
@@ -283,12 +295,13 @@ fetch('data/programas/abertos.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r
   D=d;HOJE=d.hoje;
   $('#base').innerHTML=`<span>Dados do Transferegov de <b>${esc(d.carga||fmtD(d.hoje))}</b></span><span>Verificado em ${esc(d.atualizado)}</span>`;
   // novos desde a última visita deste navegador
-  const c=lsGet();const ab=d.programas.filter(p=>p.aberto.length).map(p=>p.id);
+  const c=lsGet();const ab=d.programas.filter(apto).map(p=>p.id);
   if(c.vistos){const vs=new Set(c.vistos);ab.forEach(id=>{if(!vs.has(id))NOVOS_VISITA.add(id)})}
   if(NOVOS_VISITA.size)$('#banner').innerHTML=`<div class="banner"><span><b>${NOVOS_VISITA.size} programa(s) novo(s)</b> desde a sua última visita (marcados como “Novo”).</span><button type="button" class="btn" id="b-visto">Marcar como vistos</button></div>`;
   c.vistos=ab;lsSet(c);
   $('#b-visto')?.addEventListener('click',()=>{NOVOS_VISITA.clear();$('#banner').innerHTML='';render()});
   opts('#f-org',[...new Set(d.programas.map(p=>p.orgao))].sort());
+  opts('#f-situ',[...new Set(d.programas.map(p=>p.sit).filter(Boolean))].sort());
   opts('#f-uf',[...new Set(d.programas.flatMap(p=>p.uf))].sort());
   opts('#f-nat',[...new Set(d.programas.flatMap(p=>p.nat))].sort());
   opts('#f-mod',[...new Set(d.programas.flatMap(p=>p.mod))].sort());
