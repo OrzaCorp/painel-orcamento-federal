@@ -6,11 +6,14 @@ https://api-publica.transferegov.gestao.gov.br/downloads
   - siconv_programa_proponentes.zip  proponentes habilitados em cada programa (emenda e beneficiário específico)
   - siconv_proponentes.zip           cadastro dos proponentes (CNPJ, nome, município, UF)
 
-Regra de "aberto": situação DISPONIBILIZADO e a data de hoje dentro de pelo menos um dos três prazos
+Regra de "apto a receber propostas" (aberto): situação DISPONIBILIZADO e a data de hoje dentro de pelo menos um dos três prazos
 de recebimento de propostas do programa:
   - proposta voluntária (aberto a qualquer proponente que atenda à natureza jurídica/UF do programa)
   - emenda parlamentar (só proponentes indicados por emenda)
   - beneficiário específico (só proponentes indicados pelo concedente)
+
+Também entram, como "não aptos", os demais programas disponibilizados no ano corrente e os que têm
+prazo por vencer, com o motivo (prazo encerrado, prazo ainda não começou, cadastrado, inativo).
 
 Saídas em raw/programas/:
   abertos.json     programas abertos hoje e os que abrem nos próximos dias
@@ -33,6 +36,8 @@ JANELAS = (('vol', 'DT_PROG_INI_RECEB_PROP', 'DT_PROG_FIM_RECEB_PROP'),
 NOME_TIPO = {'vol': 'Proposta voluntária (aberto a todos)', 'emenda': 'Emenda parlamentar',
              'esp': 'Beneficiário específico'}
 DIAS_EM_BREVE = 30
+SITUACOES = {'DISPONIBILIZADO': 'Disponibilizado', 'CADASTRADO': 'Cadastrado (ainda não disponibilizado)',
+             'INATIVO': 'Inativo'}
 
 csv.field_size_limit(10 ** 8)
 
@@ -71,14 +76,17 @@ def main():
 
     progs = {}
     for r in linhas('siconv_programa.zip'):
-        if (r.get('SIT_PROGRAMA') or '').strip() != 'DISPONIBILIZADO':
+        sit = (r.get('SIT_PROGRAMA') or '').strip()
+        if sit not in SITUACOES:
             continue
         jan = {}
         for k, a, f in JANELAS:
             ini, fim = data(r.get(a)), data(r.get(f))
-            if ini and fim and fim >= HOJE:
+            if ini and fim:
                 jan[k] = (ini, fim)
-        if not jan:
+        ano = (r.get('ANO_DISPONIBILIZACAO') or '').strip()
+        # entram os programas do ano corrente (aptos ou não) e qualquer programa com prazo ainda por vencer
+        if ano != str(HOJE.year) and not any(fim >= HOJE for _, fim in jan.values()):
             continue
         pid = r['ID_PROGRAMA'].strip()
         p = progs.get(pid)
@@ -86,9 +94,11 @@ def main():
             p = progs[pid] = {
                 'id': pid, 'cod': r['COD_PROGRAMA'].strip(), 'nome': ' '.join(r['NOME_PROGRAMA'].split()),
                 'codOrgao': r['COD_ORGAO_SUP_PROGRAMA'].strip(), 'orgao': ' '.join(r['DESC_ORGAO_SUP_PROGRAMA'].split()),
-                'disp': iso(data(r.get('DATA_DISPONIBILIZACAO'))), 'ano': r.get('ANO_DISPONIBILIZACAO', '').strip(),
+                'disp': iso(data(r.get('DATA_DISPONIBILIZACAO'))), 'ano': ano, 'sit': sit,
                 'subtipo': (r.get('NOME_SUBTIPO_PROGRAMA') or '').strip(),
                 'jan': {}, 'mod': set(), 'nat': set(), 'uf': set(), 'acao': set()}
+        if sit == 'DISPONIBILIZADO':
+            p['sit'] = sit
         for k, (ini, fim) in jan.items():
             atual = p['jan'].get(k)
             p['jan'][k] = (min(ini, atual[0]), max(fim, atual[1])) if atual else (ini, fim)
@@ -98,18 +108,32 @@ def main():
             if v:
                 p[campo].add(v)
 
-    abertos, embreve = [], []
+    abertos, embreve, outros = [], [], []
     for p in progs.values():
-        tipos_abertos = [k for k, (ini, fim) in p['jan'].items() if ini <= HOJE <= fim]
-        futuros = [ini for k, (ini, fim) in p['jan'].items() if ini > HOJE]
-        p['aberto'] = tipos_abertos
-        if tipos_abertos:
+        disp = p['sit'] == 'DISPONIBILIZADO'
+        p['aberto'] = [k for k, (ini, fim) in p['jan'].items() if disp and ini <= HOJE <= fim] 
+        futuros = [ini for ini, fim in p['jan'].values() if ini > HOJE]
+        p['apto'] = bool(p['aberto'])
+        if p['apto']:
+            p['motivo'] = ''
             abertos.append(p)
-        elif futuros and min(futuros) <= HOJE + datetime.timedelta(days=DIAS_EM_BREVE):
+            continue
+        if not disp:
+            p['motivo'] = SITUACOES[p['sit']]
+        elif futuros:
+            p['motivo'] = 'Prazo ainda não começou'
+        elif p['jan']:
+            p['motivo'] = 'Prazo de propostas encerrado'
+        else:
+            p['motivo'] = 'Sem prazo de propostas cadastrado'
+        if disp and futuros and min(futuros) <= HOJE + datetime.timedelta(days=DIAS_EM_BREVE):
             embreve.append(p)
-    lista = abertos + embreve
-    ids = {p['id'] for p in lista}
-    print('programas abertos hoje:', len(abertos), '| abrem em até', DIAS_EM_BREVE, 'dias:', len(embreve))
+        else:
+            outros.append(p)
+    lista = abertos + embreve + outros
+    ids = {p['id'] for p in abertos + embreve}  # proponentes habilitados só para quem está apto ou abre em breve
+    print('aptos (abertos hoje):', len(abertos), '| abrem em até', DIAS_EM_BREVE, 'dias:', len(embreve),
+          '| demais não aptos:', len(outros))
     if not abertos:
         raise SystemExit('Nenhum programa aberto encontrado: arquivo vazio ou formato alterado. Dados anteriores mantidos.')
 
@@ -154,6 +178,7 @@ def main():
     def saida(p):
         return {'id': p['id'], 'cod': p['cod'], 'nome': p['nome'], 'codOrgao': p['codOrgao'], 'orgao': p['orgao'],
                 'disp': p['disp'], 'ano': p['ano'], 'subtipo': p['subtipo'],
+                'apto': p['apto'], 'sit': SITUACOES[p['sit']], 'motivo': p['motivo'],
                 'jan': {k: [iso(a), iso(b)] for k, (a, b) in p['jan'].items()}, 'aberto': p['aberto'],
                 'visto': {k: hist.get(f"{p['id']}:{k}") for k in p['aberto']},
                 'mod': sorted(p['mod']), 'nat': sorted(p['nat']), 'uf': sorted(p['uf']), 'acao': sorted(p['acao']),
